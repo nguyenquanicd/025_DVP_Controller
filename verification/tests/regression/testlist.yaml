@@ -1,5 +1,5 @@
 # Regression scope source (R-215).
-# Test sources: env/tb/tb_dvp_controller.sv (tests selected by +TEST=<id>). Driver and matrix of configurations and seeds:
+# Test sources: env/tb/tb_dvp_controller.sv and env/tb/tb_dvp_frame.sv (tests selected by +TEST=<id>). Driver and matrix of configurations and seeds:
 # env/scripts/dvp_regress.py. Results: sim/final/summary.json. Implemented and run: every simulation test below; t_dvp_parameter_legality and
 # t_dvp_scope_review are elaboration/static steps of the driver; t_dvp_control_formal is run by env/scripts/dvp_formal.py, mutation by dvp_mutation.py and
 # coverage by dvp_coverage.py (results in sim/final/); t_dvp_performance_review (needs the integrator workload) is NOT run.
@@ -22,7 +22,7 @@ tests:
     test: t_dvp_gated_e2e
     test_type: combined
     combines: [pixel_toggle, frame_qualifier, pixel_capture, bundled_data_hold, fifo_order, sample_format, apb_fifo_data]
-    interaction: "A multi-cycle APB-synchronized VSYNC arms frame state before stopped/gated PCLK pixel events cross by toggle and enter the APB SFIFO without loss or reordering."
+    interaction: "A multi-cycle APB-synchronized VSYNC arms frame state before stopped/gated PCLK pixel events cross by toggle and enter the FIFO without loss or reordering."
     seed: 1
     timeout_s: 60
     tier: smoke
@@ -37,7 +37,7 @@ tests:
     test: t_dvp_continuous_e2e
     test_type: combined
     combines: [pixel_capture, frame_qualifier, fifo_order, sample_format, apb_fifo_data, dma_watermark]
-    interaction: "A qualified continuous-PCLK sample crosses the AFIFO, raises a watermark request, and is returned once and in order by APB FIFO_DATA reads."
+    interaction: "A qualified continuous-PCLK sample crosses the FIFO, raises a watermark request, and is returned once and in order by APB FIFO_DATA reads."
     seed: 1
     timeout_s: 60
     tier: smoke
@@ -166,7 +166,7 @@ tests:
     test: t_dvp_dma_rearm
     test_type: combined
     combines: [fifo_occupancy, dma_watermark, apb_fifo_data]
-    interaction: "Selected-FIFO occupancy, watermark and ACK share request state while APB reads consume payload independently; this exposes stale threshold/re-arm behavior or accidental payload consumption on ACK."
+    interaction: "Selected-FIFO occupancy, watermark and ACK share request state while APB reads consume payload independently; this exposes a request before the batch of watermark reads is complete, a missing request afterwards while the level never fell below the watermark, or accidental payload consumption on ACK."
     seed: 1
     timeout_s: 120
     tier: nightly
@@ -298,6 +298,173 @@ tests:
     seed: 1
     timeout_s: 300
     tier: full
+    owner: dvp_verification
+    expected: pass
+    evidence: ""
+
+  - id: t_dvp_frame_directed
+    level: block
+    vplan_req: "REQ-FUNC-011, REQ-FUNC-012, REQ-REG-003"
+    testbench: tb_dvp_frame
+    test: t_dvp_frame_directed
+    test_type: combined
+    combines: [pixel_packing, frame_padding, csr_registers]
+    interaction: "Frame lengths from one pixel to two batches plus one pixel meet several watermarks: lane order, zero lanes and the padding up to a whole batch must agree with the pixels sent."
+    seed: 1
+    timeout_s: 900
+    tier: nightly
+    owner: dvp_verification
+    expected: pass
+    evidence: ""
+
+  - id: t_dvp_legacy_rate
+    level: block
+    vplan_req: "REQ-IF-004, PERF-002"
+    testbench: tb_dvp_frame
+    test: t_dvp_legacy_rate
+    test_type: combined
+    combines: [dma_watermark, fifo_occupancy, fifo_order]
+    interaction: "Without packing, the FIFO is still at the watermark after a batch; the DMA must be asked again. Fails on the RTL before HDS v0.5."
+    seed: 1
+    timeout_s: 900
+    tier: nightly
+    owner: dvp_verification
+    expected: pass
+    evidence: ""
+
+  - id: t_dvp_counter_carry
+    level: block
+    vplan_req: "REQ-FUNC-009, REQ-IF-005"
+    testbench: tb_dvp_frame
+    test: t_dvp_counter_carry
+    test_type: combined
+    combines: [frame_counter, timeout_counter]
+    interaction: "Carry through all 16 bits of the frame counter and of the read-timeout counter. The counters are preloaded by force; results are checked on APB."
+    seed: 1
+    timeout_s: 900
+    tier: nightly
+    owner: dvp_verification
+    expected: pass
+    evidence: ""
+
+  - id: t_dvp_pprot_full
+    level: block
+    vplan_req: "REQ-REG-003, REQ-FUNC-012"
+    testbench: tb_dvp_frame
+    test: t_dvp_pprot_full
+    test_type: combined
+    combines: [csr_registers, frame_padding, fifo_occupancy]
+    interaction: "Every PPROT value gives the same access; a frame of exactly one full FIFO is stored and read without loss."
+    seed: 1
+    timeout_s: 900
+    tier: nightly
+    owner: dvp_verification
+    expected: pass
+    evidence: ""
+
+  - id: t_dvp_irq
+    level: block
+    vplan_req: "REQ-IF-007"
+    testbench: tb_dvp_frame
+    test: t_dvp_irq
+    test_type: combined
+    combines: [interrupt, w1c_status, frame_counter]
+    interaction: "Every status bit alone against every enable setting; clear one event and keep the others; the output is registered."
+    seed: 1
+    timeout_s: 900
+    tier: nightly
+    owner: dvp_verification
+    expected: pass
+    evidence: ""
+
+  - id: t_dvp_frame_status
+    level: block
+    vplan_req: "REQ-IF-009, ERR-008"
+    testbench: tb_dvp_frame
+    test: t_dvp_frame_status
+    test_type: combined
+    combines: [interrupt, frame_status, frame_padding, overflow_recovery]
+    interaction: "Good, damaged and empty frames in random order; the handler is 1 to 5 frames late; stop ends the last frame."
+    seed: 1
+    timeout_s: 900
+    tier: nightly
+    owner: dvp_verification
+    expected: pass
+    evidence: ""
+
+  - id: t_dvp_frame_done
+    level: block
+    vplan_req: "REQ-IF-009"
+    testbench: tb_dvp_frame
+    test: t_dvp_frame_done
+    test_type: combined
+    combines: [interrupt, frame_status, frame_padding, pixel_packing]
+    interaction: "Word by word reads after a frame end by VSYNC or stop: done, stop and the interrupt are never early and never missing."
+    seed: 1
+    timeout_s: 900
+    tier: nightly
+    owner: dvp_verification
+    expected: pass
+    evidence: ""
+
+  - id: t_dvp_short_blank
+    level: block
+    vplan_req: "REQ-IF-008, REQ-FUNC-012"
+    testbench: tb_dvp_frame
+    test: t_dvp_short_blank
+    test_type: fault_injection
+    combines: [frame_padding, overflow_recovery]
+    interaction: "The next frame starts before the padding of the previous one is written: the lost pixels must be reported and the following frame must be intact."
+    seed: 1
+    timeout_s: 900
+    tier: nightly
+    owner: dvp_verification
+    expected: pass
+    evidence: ""
+    fault: "Blanking between VSYNC and the first pixel shorter than the padding."
+    expected_response: "Overflow is set; the frame after the damaged one is delivered completely and aligned."
+
+  - id: t_dvp_mode_start
+    level: block
+    vplan_req: "REQ-FUNC-004, REQ-FUNC-010, REQ-FUNC-009"
+    testbench: tb_dvp_frame
+    test: t_dvp_mode_start
+    test_type: combined
+    combines: [mode_guard, fifo_flush, pixel_capture]
+    interaction: "Mode changes and flushes right after short captures, then capture at once: the write clock changes in FIFO reset and the first frame after the change is intact."
+    seed: 1
+    timeout_s: 900
+    tier: nightly
+    owner: dvp_verification
+    expected: pass
+    evidence: ""
+
+  - id: t_dvp_frame_random
+    level: block
+    vplan_req: "REQ-FUNC-011, REQ-FUNC-012, REQ-FUNC-013, REQ-IF-004, REQ-IF-007, REQ-FUNC-010"
+    testbench: tb_dvp_frame
+    test: t_dvp_frame_random
+    test_type: constrained_random
+    combines: [pixel_packing, frame_padding, overflow_recovery, dma_watermark, fifo_flush]
+    interaction: "Random frames, use-case bits, pixel rates, watermarks and DMA delays overload the FIFO: the words read are the sent pixels with the expected padding, a loss is always reported, and later frames keep their alignment."
+    seed: 1
+    timeout_s: 900
+    tier: nightly
+    owner: dvp_verification
+    expected: pass
+    evidence: ""
+
+  - id: t_dvp_frame_stream
+    level: block
+    vplan_req: "PERF-002, PERF-003, REQ-IF-004, REQ-FUNC-011"
+    testbench: tb_dvp_frame
+    test: t_dvp_frame_stream
+    test_type: stress
+    combines: [pixel_packing, dma_watermark, fifo_occupancy]
+    interaction: "A packed stream meets a DMA with a memory cost per word; the FIFO must lose nothing inside the rate limit of HDS section 13."
+    seed: 1
+    timeout_s: 900
+    tier: nightly
     owner: dvp_verification
     expected: pass
     evidence: ""

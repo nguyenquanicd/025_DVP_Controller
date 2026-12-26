@@ -1,0 +1,73 @@
+{
+  "signal": [
+    {
+      "name": "i_clk_apb",
+      "wave": "p............"
+    },
+    {
+      "name": "dvp_ctrl.fifo_flush",
+      "wave": "0.1........0."
+    },
+    {
+      "name": "words in the FIFO",
+      "wave": "=..=.........",
+      "data": [
+        "1",
+        "0"
+      ]
+    },
+    {
+      "name": "settling count",
+      "wave": "=...=======..",
+      "data": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7"
+      ]
+    },
+    {
+      "name": "o_flush_done",
+      "wave": "0.........10."
+    },
+    [
+      "FIFO_DATA read, timeout 0",
+      {
+        "name": "i_psel",
+        "wave": "0..1.0......."
+      },
+      {
+        "name": "i_penable",
+        "wave": "0...10......."
+      },
+      {
+        "name": "o_pready",
+        "wave": "0...10......."
+      },
+      {
+        "name": "o_pslverr",
+        "wave": "0...10......."
+      }
+    ],
+    {
+      "name": "dvp_frame_count.count",
+      "wave": "=............",
+      "data": [
+        "7"
+      ]
+    }
+  ],
+  "head": {
+    "text": "WF-020: FIFO_DATA read during a flush"
+  },
+  "foot": {
+    "text": "The status is empty while the flush is pending, so the read ends with an error and pops nothing. The frame count is kept."
+  },
+  "config": {
+    "hscale": 3
+  }
+}

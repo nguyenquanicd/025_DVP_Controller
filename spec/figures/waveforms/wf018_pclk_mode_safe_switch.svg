@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1346" height="478" viewBox="0 0 1346 478" font-family="Helvetica,Arial,sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="1322" height="478" viewBox="0 0 1322 478" font-family="Helvetica,Arial,sans-serif">
 <rect width="100%" height="100%" fill="#fff"/>
-<text x="12" y="20" font-size="14" font-weight="bold">WF-018 — PCLK_MODE updates only after capture stops and both FIFOs are empty</text>
+<text x="12" y="20" font-size="14" font-weight="bold">WF-018 — PCLK_MODE updates only after capture stops and the FIFO is drained</text>
 <line x1="162" y1="30" x2="162" y2="450" stroke="#ccc" stroke-dasharray="2,3"/>
 <line x1="234" y1="30" x2="234" y2="450" stroke="#ccc" stroke-dasharray="2,3"/>
 <line x1="306" y1="30" x2="306" y2="450" stroke="#ccc" stroke-dasharray="2,3"/>
@@ -47,7 +47,7 @@
 <polyline points="954.0,81.0 1026.0,81.0" stroke="#000" stroke-width="1.4" fill="none"/>
 <polyline points="1026.0,81.0 1098.0,81.0" stroke="#000" stroke-width="1.4" fill="none"/>
 <polyline points="1098.0,81.0 1170.0,81.0" stroke="#000" stroke-width="1.4" fill="none"/>
-<text x="154" y="109" font-size="12" text-anchor="end">o_capture_quiescent</text>
+<text x="154" y="109" font-size="12" text-anchor="end">writer idle (CLK-APB)</text>
 <polyline points="162.0,111.0 234.0,111.0" stroke="#000" stroke-width="1.4" fill="none"/>
 <polyline points="234.0,111.0 306.0,111.0" stroke="#000" stroke-width="1.4" fill="none"/>
 <polyline points="306.0,111.0 378.0,111.0" stroke="#000" stroke-width="1.4" fill="none"/>
@@ -63,7 +63,7 @@
 <polyline points="954.0,93.0 1026.0,93.0" stroke="#000" stroke-width="1.4" fill="none"/>
 <polyline points="1026.0,93.0 1098.0,93.0" stroke="#000" stroke-width="1.4" fill="none"/>
 <polyline points="1098.0,93.0 1170.0,93.0" stroke="#000" stroke-width="1.4" fill="none"/>
-<text x="154" y="139" font-size="12" text-anchor="end">afifo_empty</text>
+<text x="154" y="139" font-size="12" text-anchor="end">no word visible</text>
 <polyline points="162.0,141.0 234.0,141.0" stroke="#000" stroke-width="1.4" fill="none"/>
 <polyline points="234.0,141.0 306.0,141.0" stroke="#000" stroke-width="1.4" fill="none"/>
 <polyline points="306.0,141.0 378.0,141.0" stroke="#000" stroke-width="1.4" fill="none"/>
@@ -79,21 +79,21 @@
 <polyline points="954.0,123.0 1026.0,123.0" stroke="#000" stroke-width="1.4" fill="none"/>
 <polyline points="1026.0,123.0 1098.0,123.0" stroke="#000" stroke-width="1.4" fill="none"/>
 <polyline points="1098.0,123.0 1170.0,123.0" stroke="#000" stroke-width="1.4" fill="none"/>
-<text x="154" y="169" font-size="12" text-anchor="end">sfifo_empty</text>
-<polyline points="162.0,153.0 234.0,153.0" stroke="#000" stroke-width="1.4" fill="none"/>
-<polyline points="234.0,153.0 306.0,153.0" stroke="#000" stroke-width="1.4" fill="none"/>
-<polyline points="306.0,153.0 378.0,153.0" stroke="#000" stroke-width="1.4" fill="none"/>
-<polyline points="378.0,153.0 450.0,153.0" stroke="#000" stroke-width="1.4" fill="none"/>
-<polyline points="450.0,153.0 522.0,153.0" stroke="#000" stroke-width="1.4" fill="none"/>
-<polyline points="522.0,153.0 594.0,153.0" stroke="#000" stroke-width="1.4" fill="none"/>
-<polyline points="594.0,153.0 666.0,153.0" stroke="#000" stroke-width="1.4" fill="none"/>
-<polyline points="666.0,153.0 738.0,153.0" stroke="#000" stroke-width="1.4" fill="none"/>
-<polyline points="738.0,153.0 810.0,153.0" stroke="#000" stroke-width="1.4" fill="none"/>
-<polyline points="810.0,153.0 882.0,153.0" stroke="#000" stroke-width="1.4" fill="none"/>
-<polyline points="882.0,153.0 954.0,153.0" stroke="#000" stroke-width="1.4" fill="none"/>
-<polyline points="954.0,153.0 1026.0,153.0" stroke="#000" stroke-width="1.4" fill="none"/>
-<polyline points="1026.0,153.0 1098.0,153.0" stroke="#000" stroke-width="1.4" fill="none"/>
-<polyline points="1098.0,153.0 1170.0,153.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<text x="154" y="169" font-size="12" text-anchor="end">i_flush_req</text>
+<polyline points="162.0,171.0 234.0,171.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="234.0,171.0 306.0,171.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="306.0,171.0 378.0,171.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="378.0,171.0 450.0,171.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="450.0,171.0 522.0,171.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="522.0,171.0 594.0,171.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="594.0,171.0 666.0,171.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="666.0,171.0 738.0,171.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="738.0,171.0 810.0,171.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="810.0,171.0 882.0,171.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="882.0,171.0 954.0,171.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="954.0,171.0 1026.0,171.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1026.0,171.0 1098.0,171.0" stroke="#000" stroke-width="1.4" fill="none"/>
+<polyline points="1098.0,171.0 1170.0,171.0" stroke="#000" stroke-width="1.4" fill="none"/>
 <text x="154" y="199" font-size="12" text-anchor="end">o_mode_change_safe</text>
 <polyline points="162.0,201.0 234.0,201.0" stroke="#000" stroke-width="1.4" fill="none"/>
 <polyline points="234.0,201.0 306.0,201.0" stroke="#000" stroke-width="1.4" fill="none"/>
@@ -241,5 +241,5 @@
 <polyline points="1026.0,441.0 1098.0,441.0" stroke="#000" stroke-width="1.4" fill="none"/>
 <polyline points="1098.0,441.0 1098.0,423.0" stroke="#000" stroke-width="1.4" fill="none"/>
 <polyline points="1098.0,423.0 1170.0,423.0" stroke="#000" stroke-width="1.4" fill="none"/>
-<text x="12" y="470" font-size="11" fill="#444">The first mode write is acknowledged but masked while capture is active. After capture is disabled, the source stop reaches APB and the FIFO drains, the retry updates PCLK_MODE. APB writes to DVP_CTRL remain full-word accesses.</text>
+<text x="12" y="470" font-size="11" fill="#444">The first mode write is acknowledged but masked while capture is active. After capture is disabled, the write side is idle and every word was read, the retry updates PCLK_MODE. APB writes to DVP_CTRL remain full-word accesses.</text>
 </svg>

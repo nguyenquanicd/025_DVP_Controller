@@ -2,7 +2,38 @@
 
 Block `m_dvp_controller` (HDS v0.3, CSR v1.1, APB4 Issue D). Verilator 5.053, plain SystemVerilog, 2026-11-24. Evidence: `../sim/final/` (one retained result set; `manifest.sha256` lists the hash of every source and output). AI-generated candidate (R-117): this report states measured results only (R-100). **It is not a closure and not a sign-off.**
 
-## 0. Status of the evidence (read first)
+## 0. Status for HDS v0.6 (2026-12-26, read first)
+
+This is the RTL in the repository: one shared FIFO, packing, padding, frame drop, one combined interrupt and a status per frame. **Its verification is not complete.** Every later section describes an older version.
+
+| Item | Result on the v0.6 RTL |
+|---|---|
+| VLSIT rule check | 0 errors, 17 warnings |
+| Simulation, build `f_d8` (8-bit, depth 8) | 41 of 42 cases pass, including all interrupt and frame-status tests in both clock modes. `t_dvp_frame_random` seed 3 in continuous mode failed in the comparison of the test bench. A correction of the comparison is in this version, but it has not been run yet |
+| Formal | 12 of 13 tasks pass. The bounded proof of `f_flush` failed on "`done` is never early". The counterexample shows a fault of the harness, not of the RTL: Yosys dropped the driver of one harness condition, so the reference moved without a frame end. The harness is corrected; its rerun has not finished |
+| Full regression, camera models, coverage, mutation, lint | **Not run on this version** |
+| Coverage exclusions | `env/config/coverage_exclusions.csv` belongs to v0.4 and names modules that no longer exist; it must be rebuilt before use |
+| Specification | The drawing of the DMA request state machine is still the old three-state one; the state table and the embedded JSON are correct |
+
+## 0.0 Status for HDS v0.4 (history)
+
+This section describes the v0.4 RTL, which was replaced before it was committed. Sections 1 onward describe v0.3 and are kept as history. The raw results are not stored in `sim/final/`; the commands below regenerate them.
+
+| Item | Result on the v0.4 RTL |
+|---|---|
+| Code coverage, raw (8 configurations, 165 cases, all pass) | line 75/75 (100%), branch 473/486 (97.33%), toggle 5155/6146 (83.88%), all 5703/6707 (**85.03%**) |
+| Code coverage after excluding unreachable points | line 100%, branch 100%, toggle 5155/5161 (99.88%), all 5703/5709 (**99.89%**) |
+| Exclusions | `env/config/coverage_exclusions.csv`. All 31 expressions proven by temporal induction for 8-bit/depth 32 and 12-bit/depth 4 (`dvp_unreachable.py`); a deliberately false assertion is refuted in both |
+| Third-party camera models | 12 of 12 cases pass: PULP `cam_vip` (8-bit RGB565) 7 of 7, Elphel 12-bit sensor model 5 of 5. Downloaded at pinned commits with SHA-256 checks by `dvp_camera.py`, not stored here |
+| Mutation campaign | **not complete** on v0.4 |
+
+Limits: 998 points are excluded (constant, reserved or unused logic), so the raw number stays at 85.03%. `t_dvp_counter_carry` preloads two 32-bit counters by force to reach their upper bits; every other test uses the pins only. The Elphel and PULP models are behavioural simulation models, not silicon. The PULP model has a fixed 150 ns pixel clock, so its runs scale the bus clock.
+
+    python verification/env/scripts/dvp_camera.py fetch --cam-dir CAM
+    python verification/env/scripts/dvp_coverage.py --out OUT --cam-dir CAM
+    python verification/env/scripts/dvp_unreachable.py --out OUT2 --config 8,32 --config 12,4
+
+## 0.1 Status of the v0.3 evidence
 
 The run of 2026-11-27 that was meant to regenerate the whole result set on the final testbench stopped by itself: free disk fell to about 2.3 GB, below the reviewed stop threshold of 2 GiB plus the 600 MB working set (R-279, decision Q-DISK-1), and the driver refuses to start a build under it. The threshold was not lowered (the user chose to stop). As a result:
 

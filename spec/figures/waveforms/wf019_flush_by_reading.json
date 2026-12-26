@@ -1,0 +1,65 @@
+{
+  "signal": [
+    {
+      "name": "i_clk_apb",
+      "wave": "p.............."
+    },
+    {
+      "name": "capture_en",
+      "wave": "0.............."
+    },
+    {
+      "name": "dvp_ctrl.fifo_flush",
+      "wave": "0.1..........0."
+    },
+    {
+      "name": "writer idle (CLK-APB)",
+      "wave": "1.............."
+    },
+    {
+      "name": "words in the FIFO",
+      "wave": "=..===.........",
+      "data": [
+        "3",
+        "2",
+        "1",
+        "0"
+      ]
+    },
+    {
+      "name": "word discarded",
+      "wave": "0.1..0........."
+    },
+    {
+      "name": "dvp_fifo_sts.empty",
+      "wave": "0.1............"
+    },
+    {
+      "name": "settling count",
+      "wave": "=.....=======..",
+      "data": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7"
+      ]
+    },
+    {
+      "name": "o_flush_done",
+      "wave": "0...........10."
+    }
+  ],
+  "head": {
+    "text": "WF-019: flush reads the FIFO empty"
+  },
+  "foot": {
+    "text": "One word is discarded per CLK-APB cycle. The request is cleared after seven cycles without a visible word and with the write side idle."
+  },
+  "config": {
+    "hscale": 3
+  }
+}

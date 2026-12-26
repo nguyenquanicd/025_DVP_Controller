@@ -10,7 +10,7 @@ import argparse, json, os, re, shutil, subprocess, sys, tempfile, time
 HERE = os.path.dirname(os.path.abspath(__file__))
 VER = os.path.dirname(os.path.dirname(HERE))
 JOBS = [('f_apb_data', ['bmc', 'prove', 'cover']), ('f_dma_req', ['bmc', 'prove', 'cover']), ('f_ctrl', ['bmc', 'cover']), ('f_flush', ['bmc', 'cover']), ('f_csr', ['bmc', 'prove', 'cover'])]
-PATHS = [r'C:\Tools\oss-cad-suite\bin', r'C:\Tools\oss-cad-suite\lib', r'C:\Users\PC\Tools\msys64\usr\bin']
+PATHS = [r'C:\Tools\oss-cad-suite\bin', r'C:\Tools\oss-cad-suite\lib', next((p for p in (r'C:\Users\PC\Tools\msys64\usr\bin', r'C:\msys64\usr\bin') if os.path.isdir(p)), r'C:\msys64\usr\bin')]
 
 
 def run_job(formal_dir, name, task, work, log_path):

@@ -1,0 +1,32 @@
+file,metric,construct,proof,reason
+m_dvp_afifo.sv,toggle,o_underflow:.*,o_underflow == 1'b0,the APB data endpoint never pops an empty FIFO
+m_dvp_afifo.sv,toggle,w_empty_thr\[\d+\]:.*,w_empty_thr == '0,constant threshold
+m_dvp_afifo.sv,toggle,w_full_thr\[\d+\]:.*,w_full_thr == PARA_FIFO_DEPTH[LPARA_PTR_W-1:0],constant threshold equal to the depth
+m_dvp_afifo_rd.sv,toggle,i_empty_thr\[\d+\]:.*,i_empty_thr == '0,constant threshold
+m_dvp_afifo_rd.sv,toggle,(o|reg)_underflow:.*,!(i_rd_en && !w_rd_blk && w_empty_n) && !reg_underflow,the APB data endpoint never pops an empty FIFO
+m_dvp_afifo_rd.sv,branch,case@174,reg_fsm_srst_current_state != 2'b11,unused state code
+m_dvp_buffer.sv,toggle,"o_occupancy\[([6-9]|[12]\d|3[01])\]:.*",o_occupancy[31:6] == '0,upper bits of a 6-bit count on a 32-bit port
+m_dvp_buffer.sv,toggle,w_sf_empty_thr\[\d+\]:.*,w_sf_empty_thr == '0,constant threshold
+m_dvp_buffer.sv,toggle,w_sf_full_thr\[\d+\]:.*,w_sf_full_thr == PARA_FIFO_DEPTH[LPARA_OCC_W-1:0],constant threshold equal to the depth
+m_dvp_buffer.sv,branch,else@224,!((reg_fsm_flush_current_state == ENUM_ST_WAIT_SW_CLEAR) && i_flush_req),the hardware clear of the CSR always wins so the retry arc is defensive
+m_dvp_buffer.sv,branch,case@(229|486),(reg_fsm_flush_current_state <= 3'b101),unused state codes; the FIFO select items cover every value
+m_dvp_dma_req.sv,toggle,"i_occupancy\[([6-9]|[12]\d|3[01])\]:.*",i_occupancy[31:6] == '0,upper bits of a 6-bit count on a 32-bit port
+m_dvp_dma_req.sv,branch,case@89,reg_fsm_dma_current_state != 2'b11,unused state code
+m_dvp_frame_rd.sv,toggle,"i_occupancy\[([6-9]|[12]\d|3[01])\]:.*",i_occupancy[31:6] == '0,upper bits of a 6-bit count on a 32-bit port
+m_dvp_frame_rd.sv,toggle,"(o|reg)_tail_words\[([6-9]|1[0-5])\]:.*",reg_tail_words[15:6] == '0,upper bits of a 6-bit count in a 16-bit field
+m_dvp_apb_service.sv,toggle,"w_fifo_occupancy\[([6-9]|[12]\d|3[01])\]:.*",w_fifo_occupancy[31:6] == '0,upper bits of a 6-bit count on a 32-bit port
+m_dvp_apb_service.sv,toggle,"w_tail_words\[([6-9]|1[0-5])\]:.*",w_tail_words[15:6] == '0,upper bits of a 6-bit count in a 16-bit field
+m_dvp_apb_service.sv,toggle,w_(protect|slverr)_en:.*,"{w_protect_en, w_slverr_en} == 2'b01",tie cells
+m_vlsit_csr_dvp.sv,toggle,"(i_dvp_fifo_level_count|w_dvp_fifo_level_value)\[([6-9]|[12]\d|3[01])\]:.*",w_dvp_fifo_level_value[31:6] == '0,upper bits of a 6-bit count
+m_vlsit_csr_dvp.sv,toggle,"i_dvp_frame_tail_words\[([6-9]|1[0-5])\]:.*",i_dvp_frame_tail_words[15:6] == '0,upper bits of a 6-bit count in a 16-bit field
+m_vlsit_csr_dvp.sv,toggle,"w_dvp_frame_tail_value\[([6-9]|1[0-5]|2\d|3[01])\]:.*","{w_dvp_frame_tail_value[31:20], w_dvp_frame_tail_value[15:6]} == '0",reserved bits and upper bits of a 6-bit count
+m_vlsit_csr_dvp.sv,toggle,(i_dvp_version_(major|minor)|w_dvp_version_value)\[\d+\]:.*,"{i_dvp_version_major, i_dvp_version_minor} == 32'h0001_0002",constant version number
+m_vlsit_csr_dvp.sv,toggle,i_hw_wdata_dvp_ctrl_fifo_flush:.*,i_hw_wdata_dvp_ctrl_fifo_flush == 1'b0,hardware only clears the flush request
+m_vlsit_csr_dvp.sv,toggle,i_(protect|slverr)_en:.*,"{i_protect_en, i_slverr_en} == 2'b01",tie cells
+m_vlsit_csr_dvp.sv,toggle,w_apb_prot_ok:.*,w_apb_prot_ok == 1'b1,protection check is tied off
+m_vlsit_csr_dvp.sv,toggle,w_rd_ack_fall:.*,w_rd_ack_fall == 1'b0,used only by the asynchronous front end that this IP does not select
+m_vlsit_csr_dvp.sv,toggle,reg_addr\[[01]\]:.*,reg_addr[1:0] == 2'b00,a misaligned address is refused before the address register
+m_vlsit_csr_dvp.sv,toggle,"w_dvp_ctrl_value\[([5-9]|[12]\d|3[01])\]:.*",w_dvp_ctrl_value[31:5] == '0,reserved bits read as zero
+m_vlsit_csr_dvp.sv,toggle,"w_dvp_fifo_sts_value\[([4-9]|[12]\d|3[01])\]:.*",w_dvp_fifo_sts_value[31:4] == '0,reserved bits read as zero
+m_vlsit_csr_dvp.sv,toggle,"w_dvp_irq_(en|inj|raw|sts)_value\[([2-9]|[12]\d|3[01])\]:.*","{w_dvp_irq_en_value[31:2], w_dvp_irq_inj_value[31:2], w_dvp_irq_raw_value[31:2], w_dvp_irq_sts_value[31:2]} == '0",reserved bits read as zero
+m_vlsit_csr_dvp.sv,branch,cond_then@(188|189|195),"(PARA_ASYNCHRONOUS == 32'd0) && !i_protect_en",synchronous front end and protection tied off

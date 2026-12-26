@@ -66,11 +66,11 @@
       "wave": "000000000010001000100010"
     },
     {
-      "name": "SFIFO write",
+      "name": "FIFO write",
       "wave": "000000000001000100010001"
     },
     {
-      "name": "SFIFO level",
+      "name": "FIFO level",
       "wave": "=..........=...=...=...=.",
       "data": [
         "0",

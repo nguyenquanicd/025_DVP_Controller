@@ -42,7 +42,7 @@ module tb_dvp_controller;
     .i_dvp_data (dvp_data), .i_dvp_vsync (dvp_vsync), .i_dvp_href (dvp_href),
     .i_paddr (paddr), .i_psel (psel), .i_penable (penable), .i_pwrite (pwrite), .i_pwdata (pwdata),
     .i_pstrb (pstrb), .i_pprot (pprot), .o_pready (pready), .o_prdata (prdata), .o_pslverr (pslverr),
-    .i_dma_ack (dma_ack), .o_dma_req (dma_req)
+    .i_dma_ack (dma_ack), .o_dma_req (dma_req), .o_int_dvp ()
   );
 
   dv_dvp_source #(.W(P_W), .EDGE(P_EDGE), .VS_ACT(P_VS), .HR_ACT(P_HR), .T_APB_NS(T_APB)) u_src (
@@ -241,10 +241,10 @@ module tb_dvp_controller;
   task automatic t_apb_protocol();
     logic [31:0] r; bit e; int c; logic [31:0] d; bit ab;
     // reset values of every register, read before any write (HDS section 11)
-    csr_r(A_VER, r);  expect_eq("reset value version", r, 32'h0001_0001);
+    csr_r(A_VER, r);  expect_eq("reset value version", r, 32'h0001_0002);
     csr_r(A_CTRL, r); expect_eq("reset value ctrl", r, 0);
     csr_r(A_WM, r);   expect_eq("reset value watermark", r, 0);
-    csr_r(A_TO, r);   expect_eq("reset value timeout", r, 32'hFFFF_FFFF);
+    csr_r(A_TO, r);   expect_eq("reset value timeout", r, 32'h0000_FFFF);
     csr_r(A_STS, r);  expect_eq("reset value status (empty only)", r, 2);
     csr_r(A_LVL, r);  expect_eq("reset value level", r, 0);
     csr_r(A_FC, r);   expect_eq("reset value frame count", r, 0);
@@ -254,9 +254,9 @@ module tb_dvp_controller;
     csr_w(A_WM, 0); csr_r(A_WM, r);
     csr_w(A_TO, 32'h1); csr_r(A_TO, r); expect_eq("timeout readback", r, 1);
     csr_w(A_TO, 32'h0000_0000); csr_r(A_TO, r);
-    csr_w(A_TO, 32'hFFFF_FFFF); csr_r(A_TO, r); expect_eq("timeout write FFFFFFFF readback", r, 32'hFFFF_FFFF);
-    csr_w(A_VER, 32'hFFFF_FFFF); csr_r(A_VER, r); expect_eq("version read-only", r, 32'h0001_0001);
-    csr_w(A_CTRL, 32'hFFFF_FFF8); csr_r(A_CTRL, r);
+    csr_w(A_TO, 32'hFFFF_FFFF); csr_r(A_TO, r); expect_eq("timeout write FFFFFFFF readback", r, 32'h0000_FFFF);
+    csr_w(A_VER, 32'hFFFF_FFFF); csr_r(A_VER, r); expect_eq("version read-only", r, 32'h0001_0002);
+    csr_w(A_CTRL, 32'hFFFF_FF00); csr_r(A_CTRL, r); expect_eq("ctrl reserved bits", r, 0);
     csr_w(A_FC, 32'hFFFF_FFFF); csr_r(A_FC, r); expect_eq("frame count read-only", r, 0);
     csr_w(A_STS, 32'h0000_0008); csr_r(A_STS, r); expect_eq("status reset value", r, 2);
     csr_w(A_LVL, 32'h1); csr_r(A_LVL, r);
@@ -409,13 +409,23 @@ module tb_dvp_controller;
     dma_ack_pulse(); idle(4); expect_eq("request drops after ack", dma_req, 0);
     for (int i = 4; i < 6; i++) one_pixel(gated, wv(8'h10 + i));
     if (!gated) u_src.cont_cycle('0, 0, 0);
-    idle(60); expect_eq("no re-request while still above", dma_req, 0);
-    fifo_rd(d, e, c); fifo_rd(d, e, c); fifo_rd(d, e, c); idle(60);
-    expect_eq("no request below watermark", dma_req, 0);
+    idle(60); expect_eq("no re-request before the batch was read", dma_req, 0);
+    fifo_rd(d, e, c); fifo_rd(d, e, c); idle(60);
+    expect_eq("no request after two of four reads", dma_req, 0);
     for (int i = 6; i < 8; i++) one_pixel(gated, wv(8'h10 + i));
     if (!gated) u_src.cont_cycle('0, 0, 0);
-    idle(60); expect_eq("re-armed request after re-crossing", dma_req, 1);
-    dma_ack_pulse(); idle(8);
+    idle(60); csr_r(A_LVL, r); expect_eq("level is above the watermark", r, 6);
+    fifo_rd(d, e, c); idle(60); expect_eq("no request after three of four reads", dma_req, 0);
+    // the fourth read ends the batch: the level is 4 and was never below the watermark since the batch refilled, the case that hung before v1.2
+    fifo_rd(d, e, c); idle(8); csr_r(A_LVL, r); expect_eq("level stays at the watermark", r, 4);
+    expect_eq("request returns after the batch although the level never fell below", dma_req, 1);
+    // reads before the acknowledge belong to the batch too
+    fifo_rd(d, e, c); fifo_rd(d, e, c); fifo_rd(d, e, c); fifo_rd(d, e, c); expect_eq("request holds until ack", dma_req, 1);
+    dma_ack_pulse(); idle(8); expect_eq("no request with an empty FIFO", dma_req, 0);
+    for (int i = 0; i < 4; i++) one_pixel(gated, wv(8'h30 + i));
+    if (!gated) u_src.cont_cycle('0, 0, 0);
+    idle(60); expect_eq("request for the next batch", dma_req, 1);
+    // the test leaves this request without an acknowledge: a zero watermark withdraws it
     $display("DV_TB step zero watermark (t=%0t)", $time);
     csr_w(A_WM, 0); idle(40); expect_eq("zero watermark keeps request low", dma_req, 0);
     if (!dma_wm_change) begin drain(16, n); set_ctrl(gated, 0); return; end

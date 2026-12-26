@@ -1,7 +1,7 @@
 // tb_qual_checker.sv - qualification of dv_dvp_checker with SYNTHETIC traffic (no DUT, R-125, R-128, R-263, plan section 5.2).
 // AI-generated candidate (R-117). A scripted "DUT" drives o_pready/o_prdata/o_pslverr/o_dma_req. Known-answer cases must
 // pass with zero checker errors; every injected fault must make the checker report at least one error.
-// The expected values below are derived from the HDS v0.3 / CSR v1.1 text (REQ-IF-001/002/004/005, REQ-FUNC-003/004/008/009/010,
+// The expected values below are derived from the HDS v0.6 / CSR v1.2 text (REQ-IF-001/002/004/005, REQ-FUNC-003/004/008/009/010,
 // REQ-REG-002, APB4 clauses), never from the RTL. This is model/checker qualification, not DUT evidence.
 `timescale 1ns/1ps
 module tb_qual_checker;
@@ -87,7 +87,7 @@ module tb_qual_checker;
     enable_and_frame(8'h12, 8'h34, 8'hFF, 8'h00);
     rd_csr(16'h0014, 4);                                            // level 4 = DEPTH, all four accepted pixels
     rd_fifo(32'h12); rd_fifo(32'h34); rd_fifo(32'hFF); rd_fifo(32'h00);
-    rd_csr(16'h0014, 0); rd_csr(16'h0010, 32'h0000_0003);           // sts: active=1 empty=1 full=0 ovf=0
+    rd_csr(16'h0014, 0); rd_csr(16'h0010, 32'h0000_0013);           // sts: active=1 empty=1 full=0 ovf=0 frame=1
     end_case("K1_known_answer_order_data", 0);
 
     begin_case("F1_wrong_data");      enable_and_frame(8'h12, 8'h34, 8'h56, 8'h78);
@@ -114,7 +114,7 @@ module tb_qual_checker;
     begin_case("F7b_timeout_early");  wr_csr(16'h000C, 3); rd_fifo_err(2);  end_case("F7b_timeout_early", 1);
     begin_case("F7c_timeout0_late");  wr_csr(16'h000C, 0); rd_fifo_err(2);  end_case("F7c_timeout0_late", 1);
     begin_case("F7d_error_with_data");enable_and_frame(8'h12, 8'h34, 8'h56, 8'h78); wr_csr(16'h000C, 0); rd_fifo_err(1); end_case("F7d_error_with_data", 1);
-    begin_case("K3_reset_default_timeout"); rd_csr(16'h000C, 32'hFFFF_FFFF); rd_csr(16'h0000, 32'h0001_0001); end_case("K3_reset_default_timeout", 0);
+    begin_case("K3_reset_default_timeout"); rd_csr(16'h000C, 32'h0000_FFFF); rd_csr(16'h0000, 32'h0001_0002); end_case("K3_reset_default_timeout", 0);
     begin_case("F8_version_wrong");   rd_csr(16'h0000, 32'h0001_0000);       end_case("F8_version_wrong", 1);
 
     // APB protocol checker
@@ -140,15 +140,15 @@ module tb_qual_checker;
     wr_csr(16'h0004, 32'h1); settle(400); vs_pulse(); settle(100);
     for (int i = 0; i < 6; i++) pix(W'(8'h20 + i), 1);
     settle(400);
-    rd_csr(16'h0010, 32'h0000_000F);                         // active, empty=0 (bit1=0) -> expect bits: active=1, empty=0, full=1, ovf=1 = 0b1101
+    rd_csr(16'h0010, 32'h0000_001F);                         // active, empty=0 (bit1=0) -> expect bits: active=1, empty=0, full=1, ovf=1, frame=1 = 0b11101
     end_case("F11c_status_value_wrong", 1);     // the status value above is intentionally wrong (qualifies the status check)
     begin_case("K6b_overflow_known_answer");
     wr_csr(16'h0004, 32'h1); settle(400); vs_pulse(); settle(100);
     for (int i = 0; i < 6; i++) pix(W'(8'h20 + i), 1);
     settle(400);
-    rd_csr(16'h0010, 32'h0000_000D);
+    rd_csr(16'h0010, 32'h0000_001D);
     rd_fifo(32'h20); rd_fifo(32'h21); rd_fifo(32'h22); rd_fifo(32'h23);
-    xfer(16'h0010, 1, 32'h8, 4'hF, 2, 0, 0, 0, 0); settle(400); rd_csr(16'h0010, 32'h0000_0003);
+    xfer(16'h0010, 1, 32'h8, 4'hF, 2, 0, 0, 0, 0); settle(400); rd_csr(16'h0010, 32'h0000_0013);
     end_case("K6b_overflow_known_answer", 0);
     begin_case("F11a_overwrite_oldest");
     wr_csr(16'h0004, 32'h1); settle(400); vs_pulse(); settle(100);
@@ -160,7 +160,7 @@ module tb_qual_checker;
     wr_csr(16'h0004, 32'h1); settle(400); vs_pulse(); settle(100);
     for (int i = 0; i < 6; i++) pix(W'(8'h20 + i), 1);
     settle(400);
-    rd_csr(16'h0010, 32'h0000_0005);
+    rd_csr(16'h0010, 32'h0000_0015);
     end_case("F11b_ovf_not_set", 1);
 
     // CDC-window tolerance (triage TR-C-001/002/003): behaviours the HDS allows inside the window must not be errors, outside they must be
@@ -168,13 +168,13 @@ module tb_qual_checker;
     wr_csr(16'h0004, 32'h1); settle(400); vs_pulse(); settle(100);
     for (int i = 0; i < 6; i++) pix(W'(8'h20 + i), 1);
     wr_csr(16'h0010, 32'h8); settle(400);                       // W1C lands within the window of the last drop: the late event may set ovf again
-    rd_csr(16'h0010, 32'h0000_000D);
+    rd_csr(16'h0010, 32'h0000_001D);
     end_case("K12_w1c_race_inside_window", 0);
     begin_case("F18_ovf_set_without_event_after_w1c");
     wr_csr(16'h0004, 32'h1); settle(400); vs_pulse(); settle(100);
     for (int i = 0; i < 6; i++) pix(W'(8'h20 + i), 1);
     settle(400); wr_csr(16'h0010, 32'h8); settle(400);          // the drops are older than the window: the clear is certain
-    rd_csr(16'h0010, 32'h0000_000D);                            // ovf still set although no new event happened
+    rd_csr(16'h0010, 32'h0000_001D);                            // ovf still set although no new event happened
     end_case("F18_ovf_set_without_event_after_w1c", 1);
     begin_case("K13_stale_full_drop_inside_window");
     wr_csr(16'h0004, 32'h1); settle(400); vs_pulse(); settle(100);
@@ -211,7 +211,7 @@ module tb_qual_checker;
     pix(8'h01, 1); pix(8'h02, 1);
     dma_req = 1; settle(300);
     @(posedge clk_apb); dma_ack <= 1; @(posedge clk_apb); dma_ack <= 0; dma_req <= 0; settle(100);
-    wr_csr(16'h0008, 0); settle(100); wr_csr(16'h0008, 2);       // zero watermark resets the re-arm state: the request may rise at once
+    wr_csr(16'h0008, 0); settle(100); wr_csr(16'h0008, 2);       // zero watermark ends the batch: the request may rise at once
     dma_req = 1; settle(100);
     end_case("K14_wm_zero_rearms", 0);
     begin_case("K7_dma_known_answer");
@@ -219,10 +219,33 @@ module tb_qual_checker;
     pix(8'h01, 1); pix(8'h02, 1);
     dma_req = 1; settle(60);                                     // request raised inside the CDC window after the crossing
     @(posedge clk_apb); dma_ack <= 1; @(posedge clk_apb); dma_ack <= 0; dma_req <= 0; settle(100);
-    rd_fifo(32'h01); settle(400);                                // occupancy 1 < 2: below seen
-    pix(8'h03, 1);                                               // back to 2: re-crossing
+    rd_fifo(32'h01); pix(8'h03, 1); rd_fifo(32'h02);             // the batch of two reads is complete
+    pix(8'h04, 1);                                               // two entries again
     dma_req = 1; settle(60);
     end_case("K7_dma_known_answer", 0);
+    begin_case("K15_dma_rearm_above_watermark");
+    wr_csr(16'h0008, 2); wr_csr(16'h0004, 32'h1); settle(400); vs_pulse(); settle(100);
+    pix(8'h01, 1); pix(8'h02, 1); pix(8'h03, 1); pix(8'h04, 1);
+    dma_req = 1; settle(60);
+    @(posedge clk_apb); dma_ack <= 1; @(posedge clk_apb); dma_ack <= 0; dma_req <= 0; settle(100);
+    rd_fifo(32'h01); rd_fifo(32'h02);                            // batch read; two entries are left, never below the watermark
+    @(posedge clk_apb); @(posedge clk_apb); dma_req = 1; settle(60);
+    end_case("K15_dma_rearm_above_watermark", 0);
+    begin_case("F12e_no_rearm_after_batch");
+    wr_csr(16'h0008, 2); wr_csr(16'h0004, 32'h1); settle(400); vs_pulse(); settle(100);
+    pix(8'h01, 1); pix(8'h02, 1); pix(8'h03, 1); pix(8'h04, 1);
+    dma_req = 1; settle(60);
+    @(posedge clk_apb); dma_ack <= 1; @(posedge clk_apb); dma_ack <= 0; dma_req <= 0; settle(100);
+    rd_fifo(32'h01); rd_fifo(32'h02); settle(800);               // the request stays low with two entries queued: the hang of the old re-arm rule
+    end_case("F12e_no_rearm_after_batch", 1);
+    begin_case("F12f_rearm_inside_batch");
+    wr_csr(16'h0008, 2); wr_csr(16'h0004, 32'h1); settle(400); vs_pulse(); settle(100);
+    pix(8'h01, 1); pix(8'h02, 1);
+    dma_req = 1; settle(60);
+    @(posedge clk_apb); dma_ack <= 1; @(posedge clk_apb); dma_ack <= 0; dma_req <= 0; settle(100);
+    rd_fifo(32'h01); settle(400); pix(8'h03, 1); settle(60);     // one of two reads, then back at the watermark (legal under the old rule)
+    dma_req = 1; settle(60);
+    end_case("F12f_rearm_inside_batch", 1);
     begin_case("F12a_req_missing");
     wr_csr(16'h0008, 2); wr_csr(16'h0004, 32'h1); settle(400); vs_pulse(); settle(100);
     pix(8'h01, 1); pix(8'h02, 1); settle(600);
@@ -232,13 +255,13 @@ module tb_qual_checker;
     pix(8'h01, 1); pix(8'h02, 1);
     dma_req = 1; settle(60); dma_req = 0; settle(100);
     end_case("F12b_req_drops_without_ack", 1);
-    begin_case("F12c_rearm_without_crossing");
+    begin_case("F12c_rearm_without_reads");
     wr_csr(16'h0008, 2); wr_csr(16'h0004, 32'h1); settle(400); vs_pulse(); settle(100);
     pix(8'h01, 1); pix(8'h02, 1);
     dma_req = 1; settle(300);                                    // both entries are now older than the CDC window: occupancy cannot be below the watermark
     @(posedge clk_apb); dma_ack <= 1; @(posedge clk_apb); dma_ack <= 0; dma_req <= 0; settle(100);
-    dma_req = 1; settle(100);                                    // re-requests with occupancy never below the watermark
-    end_case("F12c_rearm_without_crossing", 1);
+    dma_req = 1; settle(100);                                    // re-requests although no word of the batch was read
+    end_case("F12c_rearm_without_reads", 1);
     begin_case("F12d_zero_watermark_req");
     wr_csr(16'h0008, 0); dma_req = 1; settle(600);
     end_case("F12d_zero_watermark_req", 1);
@@ -272,6 +295,31 @@ module tb_qual_checker;
     vs_pulse(); settle(400); rd_csr(16'h0018, 1);
     end_case("F14b_disabled_vsync_counted", 1);
 
+    // frame event of the status register (REQ-IF-007)
+    begin_case("K16_frame_event_set_and_cleared");
+    wr_csr(16'h0004, 32'h1); settle(400); vs_pulse(); settle(400);
+    rd_csr(16'h0010, 32'h0000_0013); wr_csr(16'h0010, 32'h10); settle(400); rd_csr(16'h0010, 32'h0000_0003);
+    end_case("K16_frame_event_set_and_cleared", 0);
+    begin_case("F21_frame_event_missing");
+    wr_csr(16'h0004, 32'h1); settle(400); vs_pulse(); settle(400); rd_csr(16'h0010, 32'h0000_0003);
+    end_case("F21_frame_event_missing", 1);
+    begin_case("F22_frame_event_not_cleared");
+    wr_csr(16'h0004, 32'h1); settle(400); vs_pulse(); settle(400); wr_csr(16'h0010, 32'h10); settle(400); rd_csr(16'h0010, 32'h0000_0013);
+    end_case("F22_frame_event_not_cleared", 1);
+
+    // interrupt enables, read-error event and data-ready level (REQ-IF-009, REQ-REG-006)
+    begin_case("K17_irq_en_read_error_data_ready");
+    rd_csr(16'h001C, 0); wr_csr(16'h001C, 32'hFFFF_FFFF); rd_csr(16'h001C, 32'h0000_03F8);
+    wr_csr(16'h000C, 0); rd_fifo_err(1); rd_csr(16'h0010, 32'h0000_0082); wr_csr(16'h0010, 32'h80); rd_csr(16'h0010, 32'h0000_0002);
+    enable_and_frame(8'h12, 8'h34, 8'h56, 8'h78); wr_csr(16'h0010, 32'h10); settle(400); rd_csr(16'h0010, 32'h0000_0005);
+    end_case("K17_irq_en_read_error_data_ready", 0);
+    begin_case("F23_irq_en_wrong");       wr_csr(16'h001C, 32'h0000_0020); rd_csr(16'h001C, 32'h0000_0060); end_case("F23_irq_en_wrong", 1);
+    begin_case("F24_read_error_missing"); wr_csr(16'h000C, 0); rd_fifo_err(1); rd_csr(16'h0010, 32'h0000_0002); end_case("F24_read_error_missing", 1);
+    begin_case("F25_data_ready_without_watermark");
+    enable_and_frame(8'h12, 8'h34, 8'h56, 8'h78); wr_csr(16'h0010, 32'h10); settle(400); rd_csr(16'h0010, 32'h0000_0205);
+    end_case("F25_data_ready_without_watermark", 1);
+    begin_case("F26_frame_status_reserved_bits"); rd_csr(16'h0020, 32'h0000_1000); end_case("F26_frame_status_reserved_bits", 1);
+
     // mode guard (REQ-FUNC-004)
     begin_case("K10_mode_rejected_while_enabled");
     wr_csr(16'h0004, 32'h1); settle(400); wr_csr(16'h0004, 32'h3); settle(100); rd_csr(16'h0004, 32'h1);
@@ -287,7 +335,7 @@ module tb_qual_checker;
     begin_case("K11_flush_clears_fifo");
     enable_and_frame(8'h12, 8'h34, 8'h56, 8'h78);
     wr_csr(16'h0004, 32'h0); settle(400); wr_csr(16'h0004, 32'h4); settle(400);
-    rd_csr(16'h0004, 32'h0); rd_csr(16'h0014, 0); rd_csr(16'h0010, 32'h0000_0002);
+    rd_csr(16'h0004, 32'h0); rd_csr(16'h0014, 0); rd_csr(16'h0010, 32'h0000_0012);
     end_case("K11_flush_clears_fifo", 0);
     begin_case("F16_flush_keeps_data");
     enable_and_frame(8'h12, 8'h34, 8'h56, 8'h78);

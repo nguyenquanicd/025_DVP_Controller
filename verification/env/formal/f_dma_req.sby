@@ -16,6 +16,11 @@ smtbmc z3
 [script]
 read -formal -sv m_dvp_dma_req.sv
 read -formal -sv f_dma_req.sv
+hierarchy -top f_dma_req
+proc
+flatten
+connect -set f_open dut.reg_open
+connect -set f_left dut.reg_left
 prep -top f_dma_req
 
 [files]

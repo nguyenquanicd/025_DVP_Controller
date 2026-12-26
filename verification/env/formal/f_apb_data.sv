@@ -1,6 +1,6 @@
 // f_apb_data.sv - formal harness for m_dvp_apb_data (t_dvp_control_formal: apb_pop_safety, timeout_counter).
 // AI-generated candidate (R-117). Properties come from HDS REQ-IF-002/005 and decision Q-ENV-1 (an empty read completes with PSLVERR at
-// access cycle N; N = 0 and N = 1 complete in cycle 1). Assumptions are APB4 legality only plus a bound N <= 6 on the 32-bit timeout.
+// access cycle N; N = 0 and N = 1 complete in cycle 1). Assumptions are APB4 legality only plus a bound N <= 6 on the 16-bit timeout.
 module f_apb_data (
   input wire        clk,
   input wire        rst_n,
@@ -8,7 +8,7 @@ module f_apb_data (
   input wire        penable,
   input wire        pwrite,
   input wire        aligned,
-  input wire [31:0] timeout,
+  input wire [15:0] timeout,
   input wire [7:0]  data,
   input wire        empty
 );
@@ -28,7 +28,7 @@ module f_apb_data (
   always @(posedge clk) begin
     if (past_valid && $past(rst_n)) assume (rst_n);
     if (!rst_n) assume (!psel);
-    assume (timeout <= 32'd6);
+    assume (timeout <= 16'd6);
     assume (!(penable && !psel));
     if (past_valid && rst_n && $past(rst_n)) begin
       if ($past(psel) && !$past(penable)) begin                                          // setup is followed by access with the same fields
@@ -62,7 +62,7 @@ module f_apb_data (
   end
   wire [7:0] cyc_now   = (psel && penable) ? (cyc + 8'd1) : 8'd0;   // access cycle number of this cycle
   wire       empty_now = empty_held && empty;                         // empty in all access cycles up to and including this one
-  wire [7:0] target    = (timeout <= 32'd1) ? 8'd1 : timeout[7:0];
+  wire [7:0] target    = (timeout <= 16'd1) ? 8'd1 : timeout[7:0];
 
   always @(posedge clk) if (rst_n) begin
     // pop safety: one pop, only on a successful aligned read of an available sample (a_formal_pop_exactly_once)
@@ -86,7 +86,7 @@ module f_apb_data (
   // non-vacuity (cg_formal_pop_cover, cg_formal_timeout_cover)
   always @(posedge clk) if (rst_n) begin
     cover (rd_en);
-    cover (psel && penable && pready && pslverr && !pwrite && aligned && empty_now && timeout == 32'd3 && cyc_now == 8'd3);
-    cover (psel && penable && pready && pslverr && !pwrite && aligned && empty_now && timeout == 32'd0 && cyc_now == 8'd1);
+    cover (psel && penable && pready && pslverr && !pwrite && aligned && empty_now && timeout == 16'd3 && cyc_now == 8'd3);
+    cover (psel && penable && pready && pslverr && !pwrite && aligned && empty_now && timeout == 16'd0 && cyc_now == 8'd1);
   end
 endmodule

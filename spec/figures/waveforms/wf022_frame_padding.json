@@ -1,0 +1,79 @@
+{
+  "signal": [
+    {
+      "name": "write clock",
+      "wave": "p............."
+    },
+    [
+      "Frame boundary",
+      {
+        "name": "i_frame_start",
+        "wave": "0.10.........."
+      },
+      {
+        "name": "reg_pad",
+        "wave": "0..1...0......"
+      }
+    ],
+    [
+      "FIFO write",
+      {
+        "name": "o_mem_wr_en",
+        "wave": "0..1..0......."
+      },
+      {
+        "name": "o_mem_wr_data",
+        "wave": "x..=..x.......",
+        "data": [
+          "0"
+        ]
+      },
+      {
+        "name": "pixels in the batch",
+        "wave": "=...===.......",
+        "data": [
+          "5",
+          "6",
+          "7",
+          "8 = 0"
+        ]
+      }
+    ],
+    [
+      "CLK-APB side (not to scale)",
+      {
+        "name": "dvp_fifo_level.count",
+        "wave": "=.......=.....",
+        "data": [
+          "1",
+          "2"
+        ]
+      },
+      {
+        "name": "o_dma_req",
+        "wave": "0........1..0."
+      },
+      {
+        "name": "i_dma_ack",
+        "wave": "0..........10."
+      },
+      {
+        "name": "dvp_fifo_sts.sof",
+        "wave": "0.....1......."
+      },
+      {
+        "name": "o_int_dvp",
+        "wave": "0......1......"
+      }
+    ]
+  ],
+  "head": {
+    "text": "WF-022: the end of a frame is padded to a whole DMA batch"
+  },
+  "foot": {
+    "text": "8-bit samples, packing on, watermark 2: a batch is 8 pixels. The previous frame left 5 pixels in the open batch, so VSYNC writes 3 zero pixels. The first pixel of the next frame must come after reg_pad is low."
+  },
+  "config": {
+    "hscale": 3
+  }
+}

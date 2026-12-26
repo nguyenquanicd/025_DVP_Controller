@@ -2,37 +2,137 @@
   "page_name": "FSM_DMA_REQUEST",
   "out_name": "dvp_dma_request_fsm.drawio",
   "function": "dma_request",
-  "initial": "ENUM_ST_WAIT_WATERMARK",
-  "state_pattern": "^ENUM_ST_[A-Z0-9_]+$",
+  "initial": "BATCH_IDLE",
+  "state_pattern": "^BATCH_[A-Z0-9_]+$",
   "states": [
     {
-      "name": "ENUM_ST_WAIT_WATERMARK"
+      "name": "BATCH_IDLE",
+      "conditional_exit": true,
+      "hold_conditions": [
+        "level < WM, or stop"
+      ]
     },
     {
-      "name": "ENUM_ST_REQ_PENDING"
+      "name": "BATCH_REQUESTED",
+      "conditional_exit": true,
+      "hold_conditions": [
+        "no ack, reads left"
+      ]
     },
     {
-      "name": "ENUM_ST_SERVICE_ACTIVE"
+      "name": "BATCH_SERVICE",
+      "conditional_exit": true,
+      "hold_conditions": [
+        "reads left"
+      ]
+    },
+    {
+      "name": "BATCH_WAIT_ACK",
+      "conditional_exit": true,
+      "hold_conditions": [
+        "no ack"
+      ]
     }
   ],
   "transitions": [
     {
-      "src": "ENUM_ST_WAIT_WATERMARK",
-      "dst": "ENUM_ST_REQ_PENDING",
-      "label": "occupancy >= watermark"
+      "src": "BATCH_IDLE",
+      "dst": "BATCH_REQUESTED",
+      "label": "level >= WM"
     },
     {
-      "src": "ENUM_ST_REQ_PENDING",
-      "dst": "ENUM_ST_SERVICE_ACTIVE",
-      "label": "dma_ack pulse"
+      "src": "BATCH_REQUESTED",
+      "dst": "BATCH_SERVICE",
+      "label": "ack before last read"
     },
     {
-      "src": "ENUM_ST_SERVICE_ACTIVE",
-      "dst": "ENUM_ST_WAIT_WATERMARK",
-      "label": "occupancy < watermark"
+      "src": "BATCH_REQUESTED",
+      "dst": "BATCH_WAIT_ACK",
+      "label": "last read before ack"
+    },
+    {
+      "src": "BATCH_REQUESTED",
+      "dst": "BATCH_IDLE",
+      "label": "ack with last read, or stop"
+    },
+    {
+      "src": "BATCH_SERVICE",
+      "dst": "BATCH_IDLE",
+      "label": "last read, or stop"
+    },
+    {
+      "src": "BATCH_WAIT_ACK",
+      "dst": "BATCH_IDLE",
+      "label": "ack, or stop"
+    },
+    {
+      "src": "BATCH_IDLE",
+      "dst": "BATCH_IDLE",
+      "label": "level < WM, or stop"
+    },
+    {
+      "src": "BATCH_REQUESTED",
+      "dst": "BATCH_REQUESTED",
+      "label": "no ack, reads left"
+    },
+    {
+      "src": "BATCH_SERVICE",
+      "dst": "BATCH_SERVICE",
+      "label": "reads left"
+    },
+    {
+      "src": "BATCH_WAIT_ACK",
+      "dst": "BATCH_WAIT_ACK",
+      "label": "no ack"
     }
   ],
   "layout": {
     "margin": 50
-  }
+  },
+  "reset": {
+    "signal": "i_rst_n_apb",
+    "active_level": "low"
+  },
+  "condition_aliases": [
+    {
+      "label": "level >= WM",
+      "expression": "!w_stop && w_start"
+    },
+    {
+      "label": "ack before last read",
+      "expression": "!w_stop && i_dma_ack && !(i_data_rd && reg_left == 1)"
+    },
+    {
+      "label": "last read before ack",
+      "expression": "!w_stop && !i_dma_ack && i_data_rd && reg_left == 1"
+    },
+    {
+      "label": "ack with last read, or stop",
+      "expression": "w_stop || (i_dma_ack && i_data_rd && reg_left == 1)"
+    },
+    {
+      "label": "last read, or stop",
+      "expression": "w_stop || (i_data_rd && reg_left == 1)"
+    },
+    {
+      "label": "ack, or stop",
+      "expression": "w_stop || i_dma_ack"
+    },
+    {
+      "label": "level < WM, or stop",
+      "expression": "w_stop || (i_occupancy < i_watermark)"
+    },
+    {
+      "label": "no ack, reads left",
+      "expression": "!w_stop && !i_dma_ack && !(i_data_rd && reg_left == 1)"
+    },
+    {
+      "label": "reads left",
+      "expression": "!w_stop && !(i_data_rd && reg_left == 1)"
+    },
+    {
+      "label": "no ack",
+      "expression": "!w_stop && !i_dma_ack"
+    }
+  ]
 }

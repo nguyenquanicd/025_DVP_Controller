@@ -2,25 +2,27 @@
   "signal": [
     {
       "name": "i_clk_apb",
-      "wave": "p.........."
+      "wave": "p.............."
     },
     [
       "FIFO level",
       {
         "name": "o_fifo_level",
-        "wave": "=..=..=..=",
+        "wave": "=.=.=...==.=...",
         "data": [
           "0",
+          "2",
           "3",
           "2",
-          "3"
+          "3",
+          "2"
         ]
       },
       {
         "name": "dvp_wmark.level",
-        "wave": "=.........",
+        "wave": "=..............",
         "data": [
-          "3"
+          "2"
         ]
       }
     ],
@@ -28,38 +30,44 @@
       "DMA sideband",
       {
         "name": "o_dma_req",
-        "wave": "0001111001"
+        "wave": "0..1.0.......1."
       },
       {
         "name": "i_dma_ack",
-        "wave": "0000001000"
+        "wave": "0...10........."
       }
     ],
     [
-      "APB drain",
+      "APB reads of the batch",
       {
         "name": "i_apb_psel",
-        "wave": "0000001110"
+        "wave": "0.....1.01.0..."
       },
       {
         "name": "i_apb_penable",
-        "wave": "0000000110"
+        "wave": "0......10.10..."
       },
       {
         "name": "o_apb_pready",
-        "wave": "0000000110"
+        "wave": "0......10.10..."
       },
       {
-        "name": "o_fifo_pop",
-        "wave": "0000000110"
+        "name": "reads in batch",
+        "wave": "=.......=..=.=.",
+        "data": [
+          "0",
+          "1",
+          "2",
+          "0"
+        ]
       }
     ]
   ],
   "head": {
-    "text": "WF-005: DMA batch request, acknowledgement, drain, and re-arm"
+    "text": "WF-005: DMA batch request, acknowledgement, two reads, and the next request"
   },
   "foot": {
-    "text": "REQ holds until ACK. A new request is issued only after occupancy falls below the watermark and crosses it again."
+    "text": "Watermark 2. The level never falls below the watermark; the second read closes the batch and the request returns."
   },
   "config": {
     "hscale": 3

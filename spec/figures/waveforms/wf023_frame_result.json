@@ -1,0 +1,96 @@
+{
+  "signal": [
+    {
+      "name": "write clock",
+      "wave": "p..............."
+    },
+    [
+      "Write side",
+      {
+        "name": "i_frame_start",
+        "wave": "0.10............"
+      },
+      {
+        "name": "reg_lost (open frame)",
+        "wave": "1..0............"
+      },
+      {
+        "name": "reg_pad",
+        "wave": "0..1.0.........."
+      },
+      {
+        "name": "o_frame_end",
+        "wave": "0....10........."
+      }
+    ],
+    [
+      "CLK-APB side (not to scale)",
+      {
+        "name": "o_frame_end",
+        "wave": "0.......10......"
+      },
+      {
+        "name": "dvp_frame_sts.lost_hist",
+        "wave": "=........=......",
+        "data": [
+          "0000",
+          "0001"
+        ]
+      },
+      {
+        "name": "dvp_frame_sts.end_count",
+        "wave": "=........=......",
+        "data": [
+          "4",
+          "5"
+        ]
+      },
+      {
+        "name": "dvp_fifo_level.count",
+        "wave": "=......=....==..",
+        "data": [
+          "1",
+          "2",
+          "1",
+          "0"
+        ]
+      },
+      {
+        "name": "FIFO_DATA read done",
+        "wave": "0..........1.0.."
+      },
+      {
+        "name": "o_frame_done",
+        "wave": "0............10."
+      }
+    ],
+    [
+      "dvp_fifo_sts and interrupt",
+      {
+        "name": "sof",
+        "wave": "0......1........"
+      },
+      {
+        "name": "err",
+        "wave": "0........1......"
+      },
+      {
+        "name": "done",
+        "wave": "0.............1."
+      },
+      {
+        "name": "o_int_dvp",
+        "wave": "0.........1....."
+      }
+    ]
+  ],
+  "head": {
+    "text": "WF-023: a damaged frame ends, err comes first and done after the last word was read"
+  },
+  "foot": {
+    "text": "The open frame had lost pixels. dvp_irq_en = 0x060 (done, err). The two remaining words are read by the DMA; done follows the second one."
+  },
+  "config": {
+    "hscale": 3
+  }
+}

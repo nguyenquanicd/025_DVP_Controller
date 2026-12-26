@@ -10,9 +10,10 @@ Builds go to a temporary directory outside the repository; every retained output
 directory (default verification/sim/final): one log per case, summary.json/csv, commands.json, resource_usage.json,
 coverage_bins.json and manifest.sha256. The output directory must not exist yet, so a result set is never overwritten.
 
-Usage:  python dvp_regress.py [--out DIR] [--only CONFIG ...] [--skip-qual]
+Usage:  python dvp_regress.py [--out DIR] [--only CONFIG ...] [--skip-qual] [--jobs N]
 """
 import argparse, csv, ctypes, hashlib, json, os, re, shutil, subprocess, sys, tempfile, threading, time
+from concurrent.futures import ThreadPoolExecutor
 from ctypes import wintypes
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -28,8 +29,13 @@ TOOLS = {
     'oss_lib': r'C:\Tools\oss-cad-suite\lib',
     'verilator_root': r'C:\Tools\oss-cad-suite\share\verilator',
 }
+# the MSYS2 compiler of this machine: the first location that exists
+for _m in (r'C:\Users\PC\Tools\msys64', r'C:\msys64'):
+    if os.path.exists(os.path.join(_m, 'ucrt64', 'bin', 'g++.exe')):
+        TOOLS.update(gxx_dir=os.path.join(_m, 'ucrt64', 'bin'), msys_usr=os.path.join(_m, 'usr', 'bin'))
 ENV_KEYS = ('SystemRoot', 'TEMP', 'TMP', 'USERPROFILE', 'COMSPEC')
 SRC_ENV = [os.path.join(ENVD, p) for p in ('bfm/dv_apb_requester.sv', 'bfm/dv_dvp_source.sv', 'scoreboards/dv_dvp_checker.sv', 'tb/tb_dvp_controller.sv')]
+SRC_FRAME = [os.path.join(ENVD, p) for p in ('bfm/dv_apb_requester.sv', 'bfm/dv_dvp_source.sv', 'tb/tb_dvp_frame.sv')]
 SRC_QUAL = [os.path.join(ENVD, p) for p in ('scoreboards/dv_dvp_checker.sv', 'tb/tb_qual_checker.sv')]
 
 BASE_TESTS = ['t_dvp_continuous_e2e', 't_dvp_gated_e2e', 't_dvp_apb_protocol', 't_dvp_timeout_boundary', 't_dvp_flush_handshake',
@@ -42,18 +48,41 @@ CONFIGS = {
     'w10e1v0': (['P_W=10', 'P_EDGE=1', 'P_VS=0', 'P_HR=1', 'P_DEPTH=8'], ['t_dvp_profiles', 't_dvp_continuous_e2e', 't_dvp_gated_e2e', 't_dvp_overflow'], [1, 2], None),
     'w12h0':   (['P_W=12', 'P_EDGE=0', 'P_VS=1', 'P_HR=0', 'P_DEPTH=8'], ['t_dvp_profiles', 't_dvp_continuous_e2e', 't_dvp_gated_e2e', 't_dvp_overflow'], [1, 2], None),
     'e1v0h0':  (['P_W=8', 'P_EDGE=1', 'P_VS=0', 'P_HR=0', 'P_DEPTH=8'], ['t_dvp_profiles', 't_dvp_continuous_e2e', 't_dvp_gated_e2e', 't_dvp_frame_counter'], [1, 2], None),
-    'd2':      (['P_W=8', 'P_EDGE=0', 'P_VS=1', 'P_HR=1', 'P_DEPTH=2'], ['t_dvp_overflow', 't_dvp_flush_handshake', 't_dvp_frame_counter', 't_dvp_timeout_boundary'], [1, 2], [1, 2]),
-    'd4':      (['P_W=8', 'P_EDGE=0', 'P_VS=1', 'P_HR=1', 'P_DEPTH=4'], ['t_dvp_overflow', 't_dvp_flush_handshake', 't_dvp_mode_guard'], [1, 2], [1, 2]),
+    'd64':     (['P_W=8', 'P_EDGE=0', 'P_VS=1', 'P_HR=1', 'P_DEPTH=64'], ['t_dvp_overflow', 't_dvp_flush_handshake', 't_dvp_frame_counter', 't_dvp_timeout_boundary'], [1, 2], [1, 2]),
+    'd32':     (['P_W=8', 'P_EDGE=0', 'P_VS=1', 'P_HR=1', 'P_DEPTH=32'], ['t_dvp_overflow', 't_dvp_flush_handshake', 't_dvp_mode_guard'], [1, 2], [1, 2]),
     'd16':     (['P_W=8', 'P_EDGE=0', 'P_VS=1', 'P_HR=1', 'P_DEPTH=16'], ['t_dvp_overflow', 't_dvp_flush_handshake', 't_dvp_dma_rearm', 't_dvp_continuous_e2e'], [1, 2], [1, 2]),
 }
+# frame mode, packing, interrupt and DMA streaming (tb_dvp_frame): (defines, directed tests, random seeds); every case runs in both clock modes
+FRAME_DIR = ['t_dvp_frame_directed', 't_dvp_legacy_rate', 't_dvp_counter_carry', 't_dvp_pprot_full', 't_dvp_irq', 't_dvp_frame_status', 't_dvp_frame_done', 't_dvp_short_blank', 't_dvp_mode_start']
+FRAME_RANDOM = 't_dvp_frame_random'
+FRAME_CONFIGS = {
+    'f_d8':  (['P_W=8', 'P_EDGE=0', 'P_VS=1', 'P_HR=1', 'P_DEPTH=8'], FRAME_DIR, range(1, 13)),
+    'f_d64': (['P_W=8', 'P_EDGE=1', 'P_VS=0', 'P_HR=0', 'P_DEPTH=64'], FRAME_DIR, range(1, 7)),
+    'f_d32': (['P_W=8', 'P_EDGE=0', 'P_VS=1', 'P_HR=1', 'P_DEPTH=32'], FRAME_DIR + ['t_dvp_frame_stream'], range(1, 7)),
+    'f_w10': (['P_W=10', 'P_EDGE=1', 'P_VS=1', 'P_HR=0', 'P_DEPTH=32'], FRAME_DIR + ['t_dvp_frame_stream'], range(1, 7)),
+    'f_w12': (['P_W=12', 'P_EDGE=0', 'P_VS=0', 'P_HR=1', 'P_DEPTH=16'], FRAME_DIR, range(1, 7)),
+}
+
+
+def build_plan(name):
+    """(top module, sources, defines, cases) of one configuration; a case is (test, seed, plusargs)"""
+    if name in FRAME_CONFIGS:
+        d, tests, seeds = FRAME_CONFIGS[name]
+        cases = [(t, 1, ['+MODE=%d' % m]) for t in tests for m in (0, 1)] + [(FRAME_RANDOM, s, ['+MODE=%d' % m]) for s in seeds for m in (0, 1)]
+        return 'tb_dvp_frame', SRC_FRAME, d, cases
+    d, tests, seeds, pseeds = CONFIGS[name]
+    cases = [(t, s, []) for t in tests for s in seeds] + [(PERF, s, ['+MODE=%d' % m]) for s in (pseeds or []) for m in (0, 1)]
+    return 'tb_dvp_controller', SRC_ENV, d, cases
+
+
 # t_dvp_parameter_legality: (parameter overrides, expected elaboration result)
 LEGALITY = [
     ({'PARA_DVP_DATA_W': 8}, True), ({'PARA_DVP_DATA_W': 10}, True), ({'PARA_DVP_DATA_W': 12}, True), ({'PARA_DVP_DATA_W': 9}, False),
-    ({'PARA_FIFO_DEPTH': 2}, True), ({'PARA_FIFO_DEPTH': 8}, True), ({'PARA_FIFO_DEPTH': 16}, True),
-    ({'PARA_FIFO_DEPTH': 1}, False), ({'PARA_FIFO_DEPTH': 3}, False),
+    ({'PARA_FIFO_DEPTH': 8}, True), ({'PARA_FIFO_DEPTH': 16}, True), ({'PARA_FIFO_DEPTH': 32}, True), ({'PARA_FIFO_DEPTH': 64}, True),
+    ({'PARA_FIFO_DEPTH': 4}, False), ({'PARA_FIFO_DEPTH': 12}, False), ({'PARA_FIFO_DEPTH': 128}, False), ({'PARA_FIFO_DATA_ADDR': 0x20}, False), ({'PARA_FIFO_DATA_ADDR': 0x24}, True),
 ]
 SCOPE_PORTS = {'i_clk_apb', 'i_rst_n_sys', 'i_clk_dvp', 'i_dvp_data', 'i_dvp_vsync', 'i_dvp_href', 'i_paddr', 'i_psel', 'i_penable', 'i_pwrite',
-               'i_pwdata', 'i_pstrb', 'i_pprot', 'o_pready', 'o_prdata', 'o_pslverr', 'i_dma_ack', 'o_dma_req'}
+               'i_pwdata', 'i_pstrb', 'i_pprot', 'o_pready', 'o_prdata', 'o_pslverr', 'i_dma_ack', 'o_dma_req', 'o_int_dvp'}
 
 
 def tool_env():
@@ -121,6 +150,14 @@ def vl_common(top, mdir):
             '-Mdir', mdir, '-CFLAGS', '-D_GLIBCXX_USE_CXX11_ABI=0']
 
 
+def allowed_jobs(n):
+    """The approved resource budget limits the jobs that run at the same time; a larger request stops the script."""
+    top = json.load(open(os.path.join(ENVD, 'config', 'resource_budget.json'), encoding='utf-8'))['limits']['max_concurrent_jobs']
+    if n > top:
+        sys.exit('--jobs %d is above max_concurrent_jobs = %d of env/config/resource_budget.json' % (n, top))
+    return n
+
+
 def preflight(budget, out):
     free = shutil.disk_usage(out if os.path.exists(out) else os.path.dirname(out)).free
     need = budget['limits']['disk_stop_free_bytes'] + 600 * 1024 * 1024
@@ -140,7 +177,7 @@ def parse_log(path):
 
 def step_qualification(out, tmp, timeout_s):
     mdir = os.path.join(tmp, 'qual')
-    rc, _ = run(vl_common('tb_qual_checker', mdir) + SRC_QUAL, ENVD, os.path.join(out, 'qualification_compile.log'), 600, 'qualification compile')
+    rc, _ = run(vl_common('tb_qual_checker', mdir) + SRC_QUAL, ENVD, os.path.join(out, 'qualification_compile.log'), 3600, 'qualification compile')
     if rc != 0:
         return {'status': 'BUILD_FAIL'}
     log = os.path.join(out, 'qualification.log')
@@ -180,7 +217,7 @@ def step_scope(out):
     ports = set(re.findall(r'\b((?:i|o)_[a-z0-9_]+)\s*(?:,|$|\n)', re.sub(r'//.*', '', body)))
     extra, missing = sorted(ports - SCOPE_PORTS), sorted(SCOPE_PORTS - ports)
     with open(os.path.join(out, 'scope_review.log'), 'w', encoding='utf-8') as f:
-        f.write('top m_dvp_controller ports: %d\nextra (outside DVP capture + APB4 data endpoint + DMA REQ/ACK): %s\nmissing: %s\n' % (len(ports), extra, missing))
+        f.write('top m_dvp_controller ports: %d\nextra (outside DVP capture + APB4 data endpoint + DMA REQ/ACK + interrupt): %s\nmissing: %s\n' % (len(ports), extra, missing))
     return {'status': 'PASS' if not extra and not missing else 'FAIL', 'ports': len(ports), 'extra': extra, 'missing': missing}
 
 
@@ -198,17 +235,47 @@ def write_manifest(out):
     open(os.path.join(out, 'manifest.sha256'), 'w', encoding='utf-8', newline=chr(10)).write(chr(10).join(lines) + chr(10))
 
 
+def run_config(name, a, tmp, budget):
+    """Build one configuration and run its cases one after another; returns the case records, the merged bins and the peak memory."""
+    preflight(budget, a.out)
+    recs, bins, peak_all = [], {}, 0
+    mdir = os.path.join(tmp, 'b_' + name); cwd = os.path.join(tmp, 'cwd_' + name); os.makedirs(cwd, exist_ok=True)
+    top, sources, defines, cases = build_plan(name)
+    argv = vl_common(top, mdir) + ['-G' + d for d in defines] + ['-f', 'filelist.f'] + sources
+    rc, _ = run(argv, RTL, os.path.join(a.out, name + '__build.log'), 3600, 'build ' + name)
+    if rc != 0:
+        print(name, 'BUILD_FAIL', flush=True)
+        return [{'config': name, 'case': 'BUILD', 'result': 'BUILD_FAIL'}], bins, peak_all
+    exe = os.path.join(mdir, 'V%s.exe' % top)
+    for t, s, extra in cases:
+        tag = ('_m%s' % extra[0].split('=')[1]) if extra else ''
+        case = '%s%s_s%d' % (t, tag, s)
+        plus = ['+AFIFO_MSYNC_SEED=%d' % s, '+AFIFO_MSYNC_EN=1', '+RSTSYNC_MSYNC_SEED=%d' % s, '+RSTSYNC_MSYNC_EN=1'] + extra
+        logp = os.path.join(a.out, '%s__%s.log' % (name, case))
+        rc, peak = run([exe, '+TEST=' + t, '+SEED=%d' % s, '+TIMEOUT_NS=2000000'] + plus, cwd, logp, 900, 'case %s %s' % (name, case))
+        peak_all = max(peak_all, peak)
+        r = parse_log(logp)
+        for k, v in r['cov'].items():
+            bins[k] = bins.get(k, 0) + v
+        recs.append({'config': name, 'defines': defines, 'case': case, 'test': t, 'seed': s, 'plusargs': plus, 'result': r['result'], 'errors': r['errors'],
+                     'tb_assume': r['tb_assume'], 'checks': r['checks'], 'exit_code': rc, 'peak_ram_bytes': peak})
+        print('  %-8s %-48s %-6s errors=%d checks=%d' % (name, case, r['result'], r['errors'], r['checks']), flush=True)
+    return recs, bins, peak_all
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--manifest-only', action='store_true', help='recompute manifest.sha256 of an existing output directory and exit')
     ap.add_argument('--out', default=os.path.join(VER, 'sim', 'final'))
     ap.add_argument('--only', nargs='*', default=[])
     ap.add_argument('--skip-qual', action='store_true')
+    ap.add_argument('--jobs', type=int, default=1, help='configurations built and run at the same time')
     a = ap.parse_args()
     if a.manifest_only:
         write_manifest(a.out)
         print('manifest written', a.out)
         return 0
+    allowed_jobs(a.jobs)
     budget = json.load(open(os.path.join(ENVD, 'config', 'resource_budget.json'), encoding='utf-8'))
     if os.path.exists(a.out):
         sys.exit('ERROR: output directory exists, a result set is never overwritten: %s' % a.out)
@@ -230,36 +297,13 @@ def main():
         steps['scope_review'] = step_scope(a.out)
         print('scope', steps['scope_review'], flush=True)
         cov = {}
-        for name, (defines, tests, seeds, pseeds) in CONFIGS.items():
-            if a.only and name not in a.only:
-                continue
-            free = preflight(budget, a.out)
-            mdir = os.path.join(tmp, 'b_' + name)
-            argv = vl_common('tb_dvp_controller', mdir) + ['-G' + d for d in defines] + ['-f', 'filelist.f'] + SRC_ENV
-            rc, _ = run(argv, RTL, os.path.join(a.out, name + '__build.log'), 900, 'build ' + name)
-            if rc != 0:
-                summary.append({'config': name, 'case': 'BUILD', 'result': 'BUILD_FAIL'})
-                print(name, 'BUILD_FAIL', flush=True)
-                continue
-            exe = os.path.join(mdir, 'Vtb_dvp_controller.exe')
-            cases = [(t, s, []) for t in tests for s in seeds]
-            if pseeds:
-                cases += [(PERF, s, ['+MODE=%d' % m]) for s in pseeds for m in (0, 1)]
-            for t, s, extra in cases:
-                tag = ('_m%s' % extra[0].split('=')[1]) if extra else ''
-                case = '%s%s_s%d' % (t, tag, s)
-                plus = ['+AFIFO_MSYNC_SEED=%d' % s, '+AFIFO_MSYNC_EN=1', '+RSTSYNC_MSYNC_SEED=%d' % s, '+RSTSYNC_MSYNC_EN=1'] + extra
-                logp = os.path.join(a.out, '%s__%s.log' % (name, case))
-                cwd = os.path.join(tmp, 'cwd'); os.makedirs(cwd, exist_ok=True)
-                rc, peak = run([exe, '+TEST=' + t, '+SEED=%d' % s, '+TIMEOUT_NS=2000000'] + plus, cwd, logp, 300, 'case %s %s' % (name, case))
+        names = [n for n in list(CONFIGS) + list(FRAME_CONFIGS) if not a.only or n in a.only]
+        with ThreadPoolExecutor(a.jobs) as ex:                       # results are collected in the order of the configurations
+            for recs, bins, peak in ex.map(lambda n: run_config(n, a, tmp, budget), names):
+                summary += recs
                 peak_all = max(peak_all, peak)
-                r = parse_log(logp)
-                for k, v in r['cov'].items():
+                for k, v in bins.items():
                     cov[k] = cov.get(k, 0) + v
-                rec = {'config': name, 'defines': defines, 'case': case, 'test': t, 'seed': s, 'plusargs': plus, 'result': r['result'], 'errors': r['errors'],
-                       'tb_assume': r['tb_assume'], 'checks': r['checks'], 'exit_code': rc, 'peak_ram_bytes': peak}
-                summary.append(rec)
-                print('  %-8s %-48s %-6s errors=%d checks=%d' % (name, case, r['result'], r['errors'], r['checks']), flush=True)
         json.dump(cov, open(os.path.join(a.out, 'coverage_bins.json'), 'w', encoding='utf-8'), indent=1, sort_keys=True)
     finally:
         free1 = shutil.disk_usage(a.out).free
@@ -274,7 +318,7 @@ def main():
             json.dump(COMMANDS, f, indent=1)
         peak = max([c.get('peak_ram_bytes', 0) for c in COMMANDS] or [0])
         with open(os.path.join(a.out, 'resource_usage.json'), 'w', encoding='utf-8') as f:
-            json.dump({'budget': 'env/config/resource_budget.json', 'simulation_jobs': 1,
+            json.dump({'budget': 'env/config/resource_budget.json', 'simulation_jobs': a.jobs,
                        'peak_ram_bytes_any_process': peak, 'ram_budget_bytes': budget['limits']['simulation_ram_budget_bytes'], 'ram_within_budget': peak <= budget['limits']['simulation_ram_budget_bytes'],
                        'disk_free_before_bytes': free0, 'disk_free_after_bytes': free1, 'disk_stop_free_bytes': budget['limits']['disk_stop_free_bytes'],
                        'retained_output_bytes': sum(os.path.getsize(os.path.join(a.out, n)) for n in os.listdir(a.out)),

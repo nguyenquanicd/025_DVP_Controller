@@ -21,14 +21,14 @@ The DUT is the active `m_dvp_controller` of this IP, compiled from `rtl/filelist
 | APB4 requester | Inputs: `i_paddr[15:0]`, `i_psel`, `i_penable`, `i_pwrite`, `i_pwdata[31:0]`, `i_pstrb[3:0]`, `i_pprot[2:0]`. Outputs: `o_pready`, `o_prdata[31:0]`, `o_pslverr`. | Local requester BFM plus passive protocol monitor; observe response only on APB completion. |
 | DMA sideband | `i_dma_ack`, `o_dma_req` in the APB clock domain | ACK driver and passive REQ monitor; payload is consumed only through APB FIFO_DATA reads. |
 
-The compile-time dimensions are data width 8/10/12, selected PCLK edge, VSYNC active level and HREF active level. Runtime `PCLK_MODE` selects continuous AFIFO or gated-valid-pixel SFIFO operation. `PARA_FIFO_DEPTH` is power-of-two, minimum 2, default 8. FIFO_DATA is parameterized, default `0x0100`.
+The compile-time dimensions are data width 8/10/12, selected PCLK edge, VSYNC active level and HREF active level. Runtime `PCLK_MODE` selects continuous or gated-valid-pixel operation; both write one shared FIFO. `PARA_FIFO_DEPTH` is 8, 16, 32 or 64 pixels, default 32. FIFO_DATA is parameterized, default `0x0100`.
 
 ## Clock, reset and timing architecture
 
 | Domain | Clock source | Reset | Events observed |
 |---|---|---|---|
-| APB/service | `i_clk_apb` | `i_rst_n_sys` through APB-local async-assert/sync-release reset | CSR/APB completion, timeout, frame count, DMA ACK/REQ, gated-mode VSYNC/toggle synchronization, SFIFO operations. |
-| Continuous capture / AFIFO write | `i_clk_dvp` / PCLK | `i_rst_n_sys` through DVP-local async-assert/sync-release reset | Compile-time selected PCLK sample edge and AFIFO write path. |
+| APB/service | `i_clk_apb` | `i_rst_n_sys` through APB-local async-assert/sync-release reset | CSR/APB completion, timeout, frame count, DMA ACK/REQ, gated-mode VSYNC/toggle synchronization, FIFO read side, and FIFO write side in gated mode. |
+| Continuous capture / FIFO write | `i_clk_dvp` / PCLK | `i_rst_n_sys` through DVP-local async-assert/sync-release reset | Compile-time selected PCLK sample edge and FIFO write side. |
 | Gated capture source | `i_clk_dvp` may stop between valid pixel pulses | Gated launch state uses APB-local reset per HDS | Pixel data is held while the valid toggle crosses; expected pixel spacing is at least four APB cycles plus HDS integration margin. |
 
 Use unrelated clock periods and phase offsets as synthetic CDC stress points; they are not product clock limits. In gated mode, VSYNC active lasts at least four APB cycles and the frame-start state must be established before the first sampled pixel. Reset tests may hold PCLK stopped while APB releases. These simulations cannot establish metastability MTBF or board setup/hold.
@@ -85,7 +85,7 @@ A standalone SystemVerilog block harness is preferred for Icarus compatibility; 
 
 ## Reference model and oracle boundary
 
-The reference queue is derived from HDS v0.3/CSR v1.1, not from the RTL. It predicts selected-edge sampling and qualifier/frame acceptance, input pixel order, zero-extension, timeout result/no-pop, DMA notification state, frame count and selected-FIFO flush effects. It does not predict metastability, analog setup/hold, CDC MTBF or a system DMA schedule. AFIFO occupancy is allowed to lag writes by documented CDC latency; comparisons use accepted/observed APB transactions and HDS limits, not assumed zero-latency occupancy.
+The reference queue is derived from HDS v0.6/CSR v1.2, not from the RTL. It predicts selected-edge sampling and qualifier/frame acceptance, input pixel order, zero-extension, timeout result/no-pop, DMA notification state, frame count and FIFO flush effects. It does not predict metastability, analog setup/hold, CDC MTBF or a system DMA schedule. FIFO occupancy is allowed to lag writes by documented CDC latency; comparisons use accepted/observed APB transactions and HDS limits, not assumed zero-latency occupancy.
 
 Before G3, qualify model/checker plumbing with independently calculated 8/10/12-bit known answers, empty timeout 0/positive, reset cancellation and queue order/pop counts. Inject representative checker faults (wrong data, reordered/dropped/duplicate sample, premature pop, timeout off-by-one) in a synthetic test source and show each is rejected. This is model/checker qualification, not DUT verification evidence.
 

@@ -25,7 +25,7 @@
   },
   "frame_row": [
     "DVP controller",
-    "Captures qualified pixels through two selectable buffering paths and exposes APB4 data/control.",
+    "Captures qualified pixels in one of two PCLK modes into one shared FIFO and exposes APB4 data/control.",
     "Sections 5.1, 6 and 14.2"
   ],
   "frame_interfaces": [
@@ -33,7 +33,8 @@
     "APB",
     "SYS",
     "REQ",
-    "ACK"
+    "ACK",
+    "INT"
   ],
   "blocks": [
     {
@@ -59,7 +60,7 @@
       "row": 1,
       "col": 1,
       "row_name": "u_dvp_apb_service (m_dvp_apb_service)",
-      "function": "Selects the AFIFO or SFIFO path, serves FIFO_DATA reads and manages CSR and DMA batches.",
+      "function": "Holds the shared pixel FIFO, serves FIFO_DATA reads and manages CSR, DMA batches and the interrupt.",
       "source": "Sections 5.1 and 14.2"
     }
   ],
@@ -118,7 +119,7 @@
       "block": "U_APB",
       "side": "B",
       "dir": "out",
-      "pos": 0,
+      "pos": -45,
       "text": [
         "REQ",
         "DMA batch request"
@@ -133,6 +134,17 @@
       "text": [
         "ACK",
         "DMA acknowledge"
+      ]
+    },
+    {
+      "id": "INT",
+      "block": "U_APB",
+      "side": "B",
+      "dir": "out",
+      "pos": 45,
+      "text": [
+        "INT",
+        "interrupt"
       ]
     }
   ],
@@ -174,11 +186,18 @@
       "signals": "i_dma_ack"
     },
     {
+      "id": "INT",
+      "name": "Combined interrupt",
+      "category": "level interrupt",
+      "active": "controller -> system interrupt controller",
+      "signals": "o_int_dvp"
+    },
+    {
       "id": "SMP",
-      "name": "Mode-specific captured pixel event",
+      "name": "Captured pixel stream of the selected mode",
       "category": "sample and CDC interface",
       "active": "capture block -> APB/buffer subsystem",
-      "signals": "sample_data, sample_write, pixel_toggle, frame_active, overflow_event"
+      "signals": "sample write/data (PCLK), held gated data, pixel toggle, frame start, frame active, quiescent"
     },
     {
       "id": "CTL",
@@ -188,6 +207,6 @@
       "signals": "pclk_mode, capture_en, sample_edge"
     }
   ],
-  "legend_note": "PCLK_MODE=0 selects the continuous AFIFO path. PCLK_MODE=1 selects the gated valid-pixel path: APB-clocked 2-FF synchronizers detect VSYNC and both pixel-toggle transitions, then write the stable held sample to SFIFO. These buffer and decode children are contained in the APB service subsystem; common FIFO/reset helpers are reused.",
+  "legend_note": "PCLK_MODE=0: PCLK writes the pixels into the shared FIFO. PCLK_MODE=1: two-flop synchronizers in CLK-APB detect VSYNC and both pixel-toggle transitions, and CLK-APB writes the held sample into the same FIFO. A clock multiplexer selects the write clock while the FIFO is in reset. Packing is done on the FIFO read side; padding and frame drop on the write side.",
   "library_sha256": "15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C"
 }

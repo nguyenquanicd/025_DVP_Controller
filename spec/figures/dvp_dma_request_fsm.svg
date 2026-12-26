@@ -1,21 +1,41 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="810" height="400" viewBox="20 20 810 400" font-family="Arial, Helvetica, sans-serif" font-size="18">
-<rect x="20" y="20" width="810" height="400" fill="#FFFFFF"/>
-<ellipse cx="225" cy="80" rx="175" ry="30" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
-<text x="225" y="87" text-anchor="middle">ENUM_ST_WAIT_WATERMARK</text>
-<ellipse cx="650" cy="80" rx="150" ry="30" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
-<text x="650" y="87" text-anchor="middle">ENUM_ST_REQ_PENDING</text>
-<ellipse cx="225" cy="360" rx="175" ry="30" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
-<text x="225" y="367" text-anchor="middle">ENUM_ST_SERVICE_ACTIVE</text>
-<path d="M 400 80 L 500 80" fill="none" stroke="#000000" stroke-width="2.0"/>
-<polygon points="500,80 488,86 488,74" fill="#000000" stroke="#000000" stroke-width="1"/>
-<rect x="337.1" y="69" width="225.8" height="22" fill="#FFFFFF" stroke="none"/>
-<text x="450" y="87" text-anchor="middle">occupancy &gt;= watermark</text>
-<path d="M 500 80 L 500 360 L 400 360" fill="none" stroke="#000000" stroke-width="2.0"/>
-<polygon points="400,360 412,354 412,366" fill="#000000" stroke="#000000" stroke-width="1"/>
-<rect x="431.65" y="209" width="136.7" height="22" fill="#FFFFFF" stroke="none"/>
-<text x="500" y="227" text-anchor="middle">dma_ack pulse</text>
-<path d="M 225 330 L 225 110" fill="none" stroke="#000000" stroke-width="2.0"/>
-<polygon points="225,110 231,122 219,122" fill="#000000" stroke="#000000" stroke-width="1"/>
-<rect x="117.05" y="209" width="215.9" height="22" fill="#FFFFFF" stroke="none"/>
-<text x="225" y="227" text-anchor="middle">occupancy &lt; watermark</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="947.872" height="466.626" viewBox="-19.6328 36.6924 947.872 466.626" font-family="Arial, Helvetica, sans-serif" font-size="18">
+<rect x="-19.6328" y="36.6924" width="947.872" height="466.626" fill="#FFFFFF"/>
+<ellipse cx="305" cy="190" rx="145" ry="30" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="305" y="197" text-anchor="middle">ENUM_ST_WAIT_WATERMARK</text>
+<ellipse cx="735" cy="190" rx="130" ry="30" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="735" y="197" text-anchor="middle">ENUM_ST_REQ_PENDING</text>
+<ellipse cx="735" cy="350" rx="145" ry="30" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="735" y="357" text-anchor="middle">ENUM_ST_SERVICE_ACTIVE</text>
+<path d="M 60 190 L 62.4142 189.991 L 65.433 189.969 L 68.9706 189.937 L 72.9412 189.9 L 77.2591 189.863 L 81.8383 189.831 L 86.5932 189.809 L 91.438 189.8 L 96.2869 189.81 L 101.054 189.844 L 105.654 189.906 L 110 190 L 114.356 190.139 L 118.983 190.325 L 123.791 190.548 L 128.692 190.799 L 133.598 191.069 L 138.418 191.348 L 143.065 191.627 L 147.45 191.897 L 151.483 192.149 L 155.076 192.372 L 158.141 192.557 L 160.587 192.696" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="160.587,192.696 148.266,198.007 148.946,186.026" fill="#000000" stroke="#000000" stroke-width="1"/>
+<rect x="10.3672" y="235.98" width="196.1" height="28" fill="#FFFFFF" stroke="none"/>
+<text x="108.417" y="256.98" text-anchor="middle">i_rst_n_apb == 1'b0</text>
+<path d="M 597.602 340.414 L 582.531 339.681 L 562.381 339.114 L 538.167 338.611 L 510.905 338.069 L 481.611 337.385 L 451.301 336.457 L 420.991 335.181 L 391.697 333.456 L 364.435 331.178 L 340.221 328.244 L 320.07 324.553 L 305 320 L 294.756 314.135 L 288.067 306.782 L 284.426 298.252 L 283.326 288.858 L 284.257 278.912 L 286.712 268.724 L 290.184 258.608 L 294.163 248.874 L 298.142 239.834 L 301.613 231.801 L 304.069 225.085 L 305 220" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="305,220 308.74,232.885 296.937,230.723" fill="#000000" stroke="#000000" stroke-width="1"/>
+<rect x="221.872" y="319.602" width="344.6" height="28" fill="#FFFFFF" stroke="none"/>
+<text x="394.172" y="340.602" text-anchor="middle">WM reads done, flush or WM invalid</text>
+<path d="M 363.807 217.422 L 371.382 219.512 L 380.862 222.466 L 391.976 226.086 L 404.45 230.17 L 418.013 234.52 L 432.392 238.934 L 447.316 243.215 L 462.511 247.161 L 477.707 250.573 L 492.631 253.251 L 507.01 254.996 L 520.573 255.607 L 534.136 254.95 L 548.515 253.156 L 563.439 250.427 L 578.635 246.963 L 593.83 242.965 L 608.754 238.634 L 623.133 234.17 L 636.696 229.774 L 649.17 225.647 L 660.284 221.99 L 669.764 219.003 L 677.339 216.888" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="677.339,216.888 667.396,225.894 664.168,214.337" fill="#000000" stroke="#000000" stroke-width="1"/>
+<rect x="368.136" y="241.604" width="305" height="28" fill="#FFFFFF" stroke="none"/>
+<text x="520.636" y="262.604" text-anchor="middle">level &gt;= WM or frame remainder</text>
+<path d="M 694.308 161.508 L 685.895 159.233 L 675.366 156.02 L 663.023 152.087 L 649.169 147.648 L 634.105 142.92 L 618.135 138.119 L 601.56 133.462 L 584.683 129.164 L 567.806 125.443 L 551.232 122.514 L 535.261 120.593 L 520.198 119.897 L 505.135 120.569 L 489.165 122.464 L 472.59 125.367 L 455.713 129.061 L 438.836 133.332 L 422.261 137.963 L 406.291 142.738 L 391.228 147.442 L 377.374 151.859 L 365.031 155.773 L 354.502 158.968 L 346.088 161.23" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="346.088,161.23 356.12,152.321 359.234,163.909" fill="#000000" stroke="#000000" stroke-width="1"/>
+<rect x="422.18" y="105.898" width="196.1" height="28" fill="#FFFFFF" stroke="none"/>
+<text x="520.23" y="126.898" text-anchor="middle">flush or WM invalid</text>
+<path d="M 764.232 219.232 L 766.649 221.681 L 770.064 224.747 L 774.246 228.341 L 778.965 232.375 L 783.991 236.761 L 789.094 241.411 L 794.044 246.237 L 798.611 251.151 L 802.564 256.065 L 805.675 260.891 L 807.713 265.541 L 808.447 269.927 L 807.725 274.313 L 805.701 278.963 L 802.604 283.789 L 798.665 288.703 L 794.112 293.617 L 789.176 298.443 L 784.086 303.093 L 779.073 307.479 L 774.366 311.513 L 770.194 315.107 L 766.788 318.173 L 764.378 320.622" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="764.378,320.622 768.518,307.86 777.071,316.277" fill="#000000" stroke="#000000" stroke-width="1"/>
+<rect x="740.089" y="255.882" width="136.7" height="28" fill="#FFFFFF" stroke="none"/>
+<text x="808.439" y="276.882" text-anchor="middle">dma_ack pulse</text>
+<path d="M 205.31 168.215 L 204.567 164.186 L 203.213 158.8 L 201.431 152.327 L 199.403 145.04 L 197.313 137.21 L 195.343 129.107 L 193.674 121.005 L 192.49 113.175 L 191.973 105.887 L 192.306 99.4148 L 193.671 94.0284 L 196.25 90 L 200.414 87.0377 L 206.198 84.6596 L 213.285 82.8519 L 221.357 81.6011 L 230.096 80.8935 L 239.184 80.7154 L 248.303 81.053 L 257.137 81.8928 L 265.366 83.2211 L 272.673 85.0242 L 278.74 87.2884 L 283.25 90 L 286.296 93.6228 L 288.285 98.4668 L 289.367 104.288 L 289.694 110.841 L 289.418 117.883 L 288.688 125.17 L 287.655 132.456 L 286.472 139.498 L 285.289 146.052 L 284.257 151.873 L 283.527 156.717 L 283.25 160.339" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="283.25,160.339 278.182,147.917 290.147,148.832" fill="#000000" stroke="#000000" stroke-width="1"/>
+<rect x="97.8503" y="66.7876" width="275.3" height="28" fill="#FFFFFF" stroke="none"/>
+<text x="235.5" y="87.7876" text-anchor="middle">level &lt; WM and no remainder</text>
+<path d="M 756.75 379.661 L 756.473 383.283 L 755.743 388.127 L 754.711 393.948 L 753.528 400.502 L 752.345 407.544 L 751.312 414.83 L 750.582 422.117 L 750.306 429.159 L 750.633 435.712 L 751.715 441.533 L 753.704 446.377 L 756.75 450 L 761.231 452.718 L 767.222 454.998 L 774.422 456.824 L 782.528 458.179 L 791.238 459.045 L 800.25 459.406 L 809.262 459.244 L 817.972 458.543 L 826.078 457.285 L 833.278 455.453 L 839.269 453.03 L 843.75 450 L 846.796 445.872 L 848.785 440.351 L 849.867 433.718 L 850.194 426.25 L 849.918 418.225 L 849.188 409.922 L 848.155 401.618 L 846.972 393.593 L 845.789 386.125 L 844.757 379.492 L 844.027 373.972 L 843.75 369.843" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="843.75,369.843 850.54,381.415 838.567,382.218" fill="#000000" stroke="#000000" stroke-width="1"/>
+<rect x="712.039" y="445.318" width="186.2" height="28" fill="#FFFFFF" stroke="none"/>
+<text x="805.139" y="466.318" text-anchor="middle">batch not complete</text>
+<path d="M 754.5 160.339 L 754.252 156.717 L 753.597 151.873 L 752.672 146.052 L 751.611 139.498 L 750.55 132.456 L 749.625 125.17 L 748.97 117.883 L 748.722 110.841 L 749.016 104.288 L 749.986 98.4668 L 751.769 93.6228 L 754.5 90 L 758.517 87.2822 L 763.889 85.0017 L 770.344 83.1756 L 777.611 81.8209 L 785.42 80.9547 L 793.5 80.594 L 801.58 80.7558 L 809.389 81.4573 L 816.656 82.7154 L 823.111 84.5472 L 828.483 86.9697 L 832.5 90 L 835.231 94.1284 L 837.014 99.6485 L 837.984 106.282 L 838.278 113.75 L 838.03 121.775 L 837.375 130.078 L 836.45 138.382 L 835.389 146.407 L 834.328 153.875 L 833.403 160.508 L 832.748 166.028 L 832.5 170.157" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="832.5,170.157 827.231,157.818 839.209,158.539" fill="#000000" stroke="#000000" stroke-width="1"/>
+<rect x="764.715" y="66.6924" width="67.4" height="28" fill="#FFFFFF" stroke="none"/>
+<text x="798.415" y="87.6924" text-anchor="middle">no ack</text>
 </svg>

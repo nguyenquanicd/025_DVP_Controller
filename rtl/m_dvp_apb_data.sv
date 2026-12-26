@@ -10,8 +10,8 @@
 `timescale 1ns/1ps
 
 module m_dvp_apb_data #(
-  // Parameter Description: width of one pixel sample in the selected FIFO.
-  // Parameter values: 8, 10, or 12; default is 8.
+  // Parameter Description: width of one FIFO word presented to the APB endpoint.
+  // Parameter values: 1 to 32; default is 8.
   // Parameter unit: bit
   parameter logic [31:0] PARA_DATA_W = 32'd8,
   localparam logic [31:0] LPARA_BUS_W = 32'd32
@@ -25,7 +25,7 @@ module m_dvp_apb_data #(
   input  wire                    i_penable,
   input  wire                    i_pwrite,
   input  wire                    i_fifo_aligned,
-  input  wire  [31:0]            i_timeout_cycles,
+  input  wire  [15:0]            i_timeout_cycles,
 
   // Selected FIFO head/status and read-pop interface
   input  wire  [PARA_DATA_W-1:0] i_fifo_data,
@@ -39,7 +39,7 @@ module m_dvp_apb_data #(
 );
 
   // Access state and timeout counter for one APB FIFO_DATA transfer.
-  logic [31:0] reg_timeout_count;
+  logic [15:0] reg_timeout_count;
   logic reg_access_done;
   logic w_access_active;
   logic w_timeout_hit;
@@ -50,8 +50,8 @@ module m_dvp_apb_data #(
 
   // The timeout is measured in active APB access cycles; available data wins at the boundary.
   assign w_access_active = i_psel & i_penable & i_rst_n_apb;
-  assign w_timeout_hit = (i_timeout_cycles == 32'd0) ? 1'b1 :
-                         (reg_timeout_count >= (i_timeout_cycles - 32'd1));
+  assign w_timeout_hit = (i_timeout_cycles == 16'd0) ? 1'b1 :
+                         (reg_timeout_count >= (i_timeout_cycles - 16'd1));
   // Determine whether the active transfer can complete in this access cycle.
   assign w_ready_condition = i_pwrite | ~i_fifo_aligned | ~i_fifo_empty | w_timeout_hit;
   assign w_completion_now = w_access_active & ~reg_access_done & w_ready_condition;
@@ -78,7 +78,7 @@ module m_dvp_apb_data #(
     else if (!w_access_active | reg_access_done | i_pwrite | ~i_fifo_aligned | ~i_fifo_empty)
       reg_timeout_count <= '0;
     else if (!w_timeout_hit)
-      reg_timeout_count <= reg_timeout_count + 32'd1;
+      reg_timeout_count <= reg_timeout_count + 16'd1;
   end
 
   // Complete writes, misaligned accesses, successful reads or expired empty reads in APB access.
@@ -93,7 +93,7 @@ module m_dvp_apb_data #(
   always_comb begin : p_com_rd_data
     o_prdata = '0;
     if (w_access_active & ~i_pwrite & i_fifo_aligned & ~i_fifo_empty)
-      o_prdata = {{(LPARA_BUS_W-PARA_DATA_W){1'b0}}, i_fifo_data};
+      o_prdata = LPARA_BUS_W'(i_fifo_data);
   end
 
 endmodule

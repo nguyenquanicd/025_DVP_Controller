@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1398" height="358" viewBox="0 0 1398 358" font-family="Helvetica,Arial,sans-serif">
 <rect width="100%" height="100%" fill="#fff"/>
-<text x="12" y="20" font-size="14" font-weight="bold">WF-016 — PCLK_MODE=0: continuous PCLK writes every qualified sample to AFIFO</text>
+<text x="12" y="20" font-size="14" font-weight="bold">WF-016 — PCLK_MODE=0: continuous PCLK writes every qualified sample to the FIFO</text>
 <line x1="162" y1="30" x2="162" y2="330" stroke="#ccc" stroke-dasharray="2,3"/>
 <line x1="234" y1="30" x2="234" y2="330" stroke="#ccc" stroke-dasharray="2,3"/>
 <line x1="306" y1="30" x2="306" y2="330" stroke="#ccc" stroke-dasharray="2,3"/>
@@ -145,7 +145,7 @@
 <polyline points="1170.0,243.0 1242.0,243.0" stroke="#000" stroke-width="1.4" fill="none"/>
 <polyline points="1242.0,243.0 1314.0,243.0" stroke="#000" stroke-width="1.4" fill="none"/>
 <polyline points="1314.0,243.0 1386.0,243.0" stroke="#000" stroke-width="1.4" fill="none"/>
-<text x="154" y="289" font-size="12" text-anchor="end">AFIFO write</text>
+<text x="154" y="289" font-size="12" text-anchor="end">FIFO write</text>
 <polyline points="162.0,291.0 234.0,291.0" stroke="#000" stroke-width="1.4" fill="none"/>
 <polyline points="234.0,291.0 306.0,291.0" stroke="#000" stroke-width="1.4" fill="none"/>
 <polyline points="306.0,291.0 378.0,291.0" stroke="#000" stroke-width="1.4" fill="none"/>
@@ -164,7 +164,7 @@
 <polyline points="1170.0,273.0 1242.0,273.0" stroke="#000" stroke-width="1.4" fill="none"/>
 <polyline points="1242.0,273.0 1314.0,273.0" stroke="#000" stroke-width="1.4" fill="none"/>
 <polyline points="1314.0,273.0 1386.0,273.0" stroke="#000" stroke-width="1.4" fill="none"/>
-<text x="154" y="319" font-size="12" text-anchor="end">AFIFO read/pop</text>
+<text x="154" y="319" font-size="12" text-anchor="end">FIFO read/pop</text>
 <polyline points="162.0,321.0 234.0,321.0" stroke="#000" stroke-width="1.4" fill="none"/>
 <polyline points="234.0,321.0 306.0,321.0" stroke="#000" stroke-width="1.4" fill="none"/>
 <polyline points="306.0,321.0 378.0,321.0" stroke="#000" stroke-width="1.4" fill="none"/>
@@ -183,5 +183,5 @@
 <polyline points="1170.0,303.0 1242.0,303.0" stroke="#000" stroke-width="1.4" fill="none"/>
 <polyline points="1242.0,303.0 1314.0,303.0" stroke="#000" stroke-width="1.4" fill="none"/>
 <polyline points="1314.0,303.0 1386.0,303.0" stroke="#000" stroke-width="1.4" fill="none"/>
-<text x="12" y="350" font-size="11" fill="#444">Illustrative; clocks not to scale. Each selected sample edge with HREF active after VSYNC frame start writes one entry. AFIFO supports unrelated PCLK/APB rates; no fixed frequency ratio applies.</text>
+<text x="12" y="350" font-size="11" fill="#444">Illustrative; clocks not to scale. Each selected sample edge with HREF active after VSYNC frame start writes one entry. The FIFO supports unrelated PCLK/APB rates; no fixed frequency ratio applies.</text>
 </svg>

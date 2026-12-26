@@ -17,8 +17,8 @@ Oracles: the passive checker (`env/scoreboards/dv_dvp_checker.sv`, HDS-derived m
 
 | Test | Line | Purpose | Own known-answer checks | Mutants only this test kills (matrix of section 6) |
 |---|---:|---|---|---|
-| t_dvp_continuous_e2e | 188 | Continuous capture, AFIFO crossing, watermark request, read once in order | level counts, data order, empty-read cycles, frame count | none (killed with others) |
-| t_dvp_gated_e2e | 216 | Gated capture through the toggle bridge into the SFIFO | level counts, data order, empty-read cycles, frame count | none |
+| t_dvp_continuous_e2e | 188 | Continuous capture, FIFO crossing, watermark request, read once in order | level counts, data order, empty-read cycles, frame count | none (killed with others) |
+| t_dvp_gated_e2e | 216 | Gated capture through the toggle bridge into the FIFO | level counts, data order, empty-read cycles, frame count | none |
 | t_dvp_apb_protocol | 241 | CSR map, reset values, read-only fields, byte strobes, unmapped addresses | **reset value of all 7 registers read before any write (new)**, readbacks, read-only version and frame count | none |
 | t_dvp_timeout_boundary | 274 | Empty-read timeout, sample arriving around the terminal cycle (24 offsets x 2 modes) | cycles of every timeout value, data of the race winner | M07 |
 | t_dvp_endpoint_errors | 305 | Write, misaligned and unmapped accesses to the data endpoint | error flag of each access, level unchanged, data still correct afterwards | M04, M19 |
@@ -42,7 +42,7 @@ Known thin spots, measured: the random test has no own known-answer check; VSYNC
 | R-2 | `env/bfm/dv_dvp_source.sv`, `gated_pixel` (line 85) | In gated mode the data pins carry the pixel only around the selected edge and the complement a half period later | REQ-FUNC-006: the source registers the pixel at the selected edge and toggles valid | Is a source whose data changes after the active edge legal? (A wrong-edge sampler is only detectable if it is) |
 | R-3 | `env/bfm/dv_dvp_source.sv`, `cont_cycle` (line 68) | Same for continuous mode: data valid only around the selected edge | REQ-FUNC-005 | Same question |
 | R-4 | `t_dvp_flush_race` (line 382) | A CTRL write while a flush is pending is accepted with OKAY and the request bit still clears | ERR-007, REQ-FUNC-010, DEC-033, DEC-034 | A write one cycle before the clear can start a second flush of an empty FIFO; the test does not check for it. Acceptable? |
-| R-5 | `t_dvp_apb_protocol` (line 243) | Reset values: version 0x00010001, CTRL 0, watermark 0, timeout 0xFFFFFFFF, status 0x2, level 0, frame count 0 | CSR workbook v1.1 | Confirm the workbook values are the intended ones |
+| R-5 | `t_dvp_apb_protocol` (line 243) | Reset values: version 0x00010002, CTRL 0, watermark 0, timeout 0x0000FFFF, status 0x2, level 0, frame count 0 | CSR workbook v1.2 | Confirm the workbook values are the intended ones |
 | R-6 | Generator 3.7 (outside this folder) | `w2c` is cleared only by a write whose strobes cover its byte lane | DEC-034 | I extended "events of one field do not affect another" to `w2c` on my own reading; veto if not wanted |
 | R-7 | `t_dvp_profiles` (VSYNC-window scenario, after the pattern loop) | Pixels that arrive while VSYNC is still active are captured; capture is switched off and on first so no frame is armed | REQ-FUNC-005/006: the frame is armed by the active edge of VSYNC | Is a sensor that sends valid pixels inside the VSYNC pulse in scope? It is what separates a wrong VSYNC polarity from the right one at the ports |
 | R-8 | `t_dvp_performance_characterization` and `dv_dvp_source.sv` `sent_q` | The values read must be an in-order subsequence of the samples the source actually drove; frame count 4; empty at the end | REQ-FUNC-003 (the newest sample is dropped on overflow, so order is kept) | The expectation comes from the source BFM, not from the DUT; my first version computed it in advance and was wrong because pattern 5 of the BFM is a stateful LFSR |

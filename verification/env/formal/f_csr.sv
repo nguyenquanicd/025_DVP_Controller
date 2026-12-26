@@ -20,17 +20,35 @@ module f_csr (
   input wire        sts_full,
   input wire        sts_empty,
   input wire        sts_active,
-  input wire [31:0] level,
-  input wire [31:0] frames
+  input wire [4:0]  ev,               // events: stop, rd_err, err, done, sof
+  input wire        data_rdy,
+  input wire [3:0]  end_count,
+  input wire        no_data,
+  input wire [3:0]  lost_hist,
+  input wire [6:0]  level,
+  input wire [15:0] frames
 );
-  wire        pready, pslverr, pclk_mode, flush, capture_en, ovf;
-  wire [31:0] prdata, wmark, timeout;
+  wire        pready, pslverr, pclk_mode, flush, capture_en, ovf, pack_en, pad_en, drop_en;
+  wire [6:0]  irq_en;
+  wire [4:0]  sts;
+  wire [5:0]  wmark;
+  wire [15:0] timeout;
+  wire [31:0] prdata;
 
   m_vlsit_csr_dvp #(.PARA_ASYNCHRONOUS(32'd0)) dut (
     .i_clk_apb (clk), .i_rst_n_apb (rst_n), .i_clk_reg (clk), .i_rst_n_reg (rst_n),
     .i_apb_psel (psel), .i_apb_penable (penable), .i_apb_pwrite (pwrite), .i_apb_paddr (paddr), .i_apb_pwdata (pwdata),
     .i_apb_pstrb (pstrb), .i_apb_pprot (3'd0), .o_apb_pready (pready), .o_apb_pslverr (pslverr), .o_apb_prdata (prdata),
-    .i_protect_en (protect_en), .i_slverr_en (slverr_en), .i_dvp_version_major (16'd1), .i_dvp_version_minor (16'd1),
+    .i_protect_en (protect_en), .i_slverr_en (slverr_en), .i_dvp_version_major (16'd1), .i_dvp_version_minor (16'd2),
+    .o_dvp_ctrl_drop_en (drop_en), .o_dvp_ctrl_pad_en (pad_en),
+    .o_dvp_ctrl_pack_en (pack_en), 
+    .o_dvp_fifo_sts_sof (sts[0]), .i_hw_wdata_dvp_fifo_sts_sof (ev[0]), .i_hw_we_dvp_fifo_sts_sof (ev[0]),
+    .o_dvp_fifo_sts_done (sts[1]), .i_hw_wdata_dvp_fifo_sts_done (ev[1]), .i_hw_we_dvp_fifo_sts_done (ev[1]),
+    .o_dvp_fifo_sts_err (sts[2]), .i_hw_wdata_dvp_fifo_sts_err (ev[2]), .i_hw_we_dvp_fifo_sts_err (ev[2]),
+    .o_dvp_fifo_sts_rd_err (sts[3]), .i_hw_wdata_dvp_fifo_sts_rd_err (ev[3]), .i_hw_we_dvp_fifo_sts_rd_err (ev[3]),
+    .o_dvp_fifo_sts_stop (sts[4]), .i_hw_wdata_dvp_fifo_sts_stop (ev[4]), .i_hw_we_dvp_fifo_sts_stop (ev[4]),
+    .i_dvp_fifo_sts_data_rdy (data_rdy), .i_dvp_frame_sts_end_count (end_count), .i_dvp_frame_sts_no_data (no_data), .i_dvp_frame_sts_lost_hist (lost_hist),
+    .o_dvp_irq_en_ovf (irq_en[0]), .o_dvp_irq_en_sof (irq_en[1]), .o_dvp_irq_en_done (irq_en[2]), .o_dvp_irq_en_err (irq_en[3]), .o_dvp_irq_en_rd_err (irq_en[4]), .o_dvp_irq_en_stop (irq_en[5]), .o_dvp_irq_en_data_rdy (irq_en[6]),
     .o_dvp_ctrl_pclk_mode (pclk_mode), .o_dvp_ctrl_fifo_flush (flush), .i_hw_wdata_dvp_ctrl_fifo_flush (hw_flush_wd),
     .i_hw_we_dvp_ctrl_fifo_flush (hw_flush_we), .o_dvp_ctrl_capture_en (capture_en), .o_dvp_wmark_level (wmark),
     .o_dvp_timeout_cycles (timeout), .o_dvp_fifo_sts_ovf (ovf), .i_hw_wdata_dvp_fifo_sts_ovf (hw_ovf_wd),
@@ -83,6 +101,11 @@ module f_csr (
     // the flush request only with its own hardware event or a control write, and writes to other registers change neither
     if (ovf != $past(ovf)) assert ($past(hw_ovf_we) || wr_sts != 4'd0);
     if (flush != $past(flush)) assert ($past(hw_flush_we) || wr_ctrl != 4'd0);
+    // an event is never lost against a software clear, and only its own event or a status write changes its bit
+    assert ((sts & $past(ev)) == $past(ev));
+    if (wr_sts == 4'd0) assert (sts == ($past(sts) | $past(ev)));
+    if (irq_en != $past(irq_en)) assert (wr_other != 4'd0);
+    if ({drop_en, pad_en, pack_en} != $past({drop_en, pad_en, pack_en})) assert (wr_ctrl != 4'd0);
     if (capture_en != $past(capture_en)) assert (wr_ctrl != 4'd0);
     if (pclk_mode != $past(pclk_mode)) assert (wr_ctrl != 4'd0);
     if (wmark != $past(wmark)) assert (wr_other != 4'd0);
@@ -95,5 +118,8 @@ module f_csr (
     cover ($past(hw_flush_we) && !$past(hw_flush_wd) && wr_ctrl != 4'd0 && !flush && $past(flush));  // hardware clear meets a control write
     cover (flush && !$past(flush));
     cover (ovf && !$past(ovf));
+    cover ($past(sts) == 5'h1F && sts == 5'h1B && ovf);                                          // one event cleared, the others stay
+    cover ($past(ev) == 5'h1F && wr_sts != 4'd0);
+    cover (irq_en == 7'h55);
   end
 endmodule

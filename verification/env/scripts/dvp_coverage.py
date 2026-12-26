@@ -1,117 +1,130 @@
 #!/usr/bin/env python3
-"""dvp_coverage.py - code coverage (Verilator line, branch and toggle points) of the DVP RTL under the base-configuration regression
-(AI-generated candidate, R-117). Builds the harness once with --coverage, runs the directed and random cases of the `base` configuration,
-merges the coverage data and writes flat results to the output directory (default verification/sim/final): coverage_summary.json,
-coverage_summary.txt and coverage_uncovered.txt (every uncovered DVP-owned line/branch point). Build and raw data are temporary.
-Usage: python dvp_coverage.py [--out DIR]
+"""dvp_coverage.py - code coverage (Verilator line, branch and toggle points) of the DVP RTL, merged over the regression configurations and the camera models.
+Each configuration is built with --coverage and run; the points are merged by file, line, construct and instance, whatever the top testbench is.
+Results: coverage_summary.json / .txt (raw numbers, and numbers after the reviewed exclusions) and coverage_uncovered.txt (every open point).
+Exclusions: env/config/coverage_exclusions.csv, one reason per rule; an excluded point that was hit is reported as an error (the reason would be wrong).
+Usage: python dvp_coverage.py --out DIR [--cam-dir DIR] [--jobs N] [--only cfg,cfg] [--reuse]   (--reuse: merge the point files already in DIR/points)
 """
-import argparse, json, os, re, shutil, sys, tempfile
+import argparse, csv, json, os, re, shutil, sys, tempfile
 from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import dvp_regress as R
+import dvp_camera as CAM
 
-COV_TOOL = r'C:\Tools\oss-cad-suite\bin\verilator_coverage_bin.exe'
 BRANCH_KINDS = {'if', 'else', 'elsif', 'case', 'cond', 'branch'}
+CONFIGS = ['base', 'w10e1v0', 'f_d8', 'f_d32', 'f_w10', 'f_w12', 'cam_pulp', 'cam_elphel12']
+EXCL = os.path.join(R.ENVD, 'config', 'coverage_exclusions.csv')
 
 
-def parse_dat(path):
-    pts = {}
+def parse_dat(path, pts):
     for line in open(path, encoding='utf-8', errors='replace'):
         if not line.startswith('C '):
             continue
         body, _, count = line[3:].rpartition("' ")
-        kv = {}
-        for item in body.split('\x01'):
-            if '\x02' in item:
-                k, v = item.split('\x02', 1)
-                kv[k] = v
-        key = (kv.get('f', '?'), kv.get('l', '0'), kv.get('n', '0'), kv.get('page', ''), kv.get('o', ''), kv.get('h', ''), kv.get('S', ''))
-        pts[key] = pts.get(key, 0) + int(count.strip() or 0)
-    return pts
+        kv = dict(i.split('\x02', 1) for i in body.split('\x01') if '\x02' in i)
+        inst = re.sub(r'^(TOP\.)?tb_dvp_(controller|frame|camera)', 'tb', kv.get('h', ''))
+        page = kv.get('page', '').split('/')[0]
+        key = (os.path.basename(kv.get('f', '?').replace('\\', '/')), int(kv.get('l', '0') or 0), int(kv.get('n', '0') or 0), page, kv.get('o', ''), inst, kv.get('S', ''))
+        pts[key] = pts.get(key, 0) + int(count)
+
+
+def metric_of(page, o):
+    if page.startswith('v_toggle'):
+        return 'toggle'
+    if o in BRANCH_KINDS or page.startswith('v_branch'):
+        return 'branch'
+    return 'line' if page.startswith('v_line') else None
+
+
+def one_config(cfg, a, tmp):
+    mdir = os.path.join(tmp, cfg); log = os.path.join(a.out, 'build_%s.log' % cfg)
+    if cfg.startswith('cam_'):
+        rc = CAM.build(cfg, a.cam_dir, mdir, log, extra=['--coverage']); top = 'tb_dvp_camera'
+        cases = [(c[0], 1, CAM.plusargs(cfg, c, a.cam_dir)) for c in CAM.CONFIGS[cfg][1]]
+    else:
+        top, src, d, cc = R.build_plan(cfg)
+        rc, _ = R.run(R.vl_common(top, mdir) + ['--coverage'] + ['-G' + x for x in d] + ['-f', 'filelist.f'] + src, R.RTL, log, 3600, 'coverage build ' + cfg)
+        cases = [(t, s, ['+TEST=' + t, '+SEED=%d' % s, '+TIMEOUT_NS=2000000', '+AFIFO_MSYNC_SEED=%d' % s, '+AFIFO_MSYNC_EN=1', '+RSTSYNC_MSYNC_SEED=%d' % s, '+RSTSYNC_MSYNC_EN=1'] + x) for t, s, x in cc]
+    if rc != 0:
+        print(cfg, 'BUILD_FAIL', flush=True); return cfg, len(cases), 0
+    pts, good = {}, 0
+    for i, (t, s, args) in enumerate(cases):
+        cwd = os.path.join(tmp, '%s_c%d' % (cfg, i)); os.makedirs(cwd); dat = os.path.join(cwd, 'cov.dat'); lp = os.path.join(cwd, 'sim.log')
+        R.run([os.path.join(mdir, 'V%s.exe' % top), '+verilator+coverage+file+' + dat.replace('\\', '/')] + args, cwd, lp, 3600, 'coverage case %s %s s%d' % (cfg, t, s))
+        res = R.parse_log(lp)['result']; good += res == 'PASS'
+        if res != 'PASS':
+            print('  %s %s s%d %s' % (cfg, t, s, res), flush=True)
+        if os.path.exists(dat):
+            parse_dat(dat, pts)
+        shutil.rmtree(cwd, ignore_errors=True)
+    os.makedirs(os.path.join(a.out, 'points'), exist_ok=True)
+    json.dump({'cases': len(cases), 'pass': good, 'points': [list(k) + [v] for k, v in pts.items()]}, open(os.path.join(a.out, 'points', cfg + '.json'), 'w'))
+    print('%s %d/%d PASS' % (cfg, good, len(cases)), flush=True)
+    return cfg, len(cases), good
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument('--out', default=os.path.join(R.VER, 'sim', 'final'))
-    a = ap.parse_args()
-    os.makedirs(a.out, exist_ok=True)
-    budget = json.load(open(os.path.join(R.ENVD, 'config', 'resource_budget.json'), encoding='utf-8'))
-    R.preflight(budget, a.out)
-    defines, tests, seeds, pseeds = R.CONFIGS['base']
-    tmp = tempfile.mkdtemp(prefix='dvp_cov_')
-    try:
-        mdir = os.path.join(tmp, 'build')
-        rc, _ = R.run(R.vl_common('tb_dvp_controller', mdir) + ['--coverage'] + ['-G' + d for d in defines] + ['-f', 'filelist.f'] + R.SRC_ENV,
-                      R.RTL, os.path.join(tmp, 'compile.log'), 1800, 'coverage build')
-        if rc != 0:
-            sys.exit('coverage build failed')
-        exe = os.path.join(mdir, 'Vtb_dvp_controller.exe')
-        cases = [(t, s, []) for t in tests for s in seeds] + [(R.PERF, s, ['+MODE=%d' % m]) for s in pseeds for m in (0, 1)]
-        dats, passed = [], 0
-        for i, (t, s, extra) in enumerate(cases):
-            cwd = os.path.join(tmp, 'c%d' % i); os.makedirs(cwd)
-            dat = os.path.join(cwd, 'cov.dat')
-            plus = ['+AFIFO_MSYNC_SEED=%d' % s, '+AFIFO_MSYNC_EN=1', '+RSTSYNC_MSYNC_SEED=%d' % s, '+RSTSYNC_MSYNC_EN=1'] + extra
-            lp = os.path.join(cwd, 'sim.log')
-            R.run([exe, '+TEST=' + t, '+SEED=%d' % s, '+TIMEOUT_NS=2000000', '+verilator+coverage+file+' + dat.replace('\\', '/')] + plus, cwd, lp, 600, 'coverage case %s s%d' % (t, s))
-            res = R.parse_log(lp)['result']
-            passed += res == 'PASS'
-            if os.path.exists(dat):
-                dats.append(dat)
-            print('  %-40s s%d %s' % (t + (extra[0] if extra else ''), s, res), flush=True)
-        merged = os.path.join(tmp, 'merged.dat')
-        R.run([COV_TOOL, '--write', merged] + dats, tmp, os.path.join(tmp, 'merge.log'), 600, 'coverage merge')
-        pts = parse_dat(merged)
-    finally:
-        shutil.rmtree(tmp, ignore_errors=True)
-
-    def group_of(base):
-        if base.startswith('dv_') or base.startswith('tb_'):
-            return 'verification-env'
-        if base.startswith('m_dvp_') or base == 'm_vlsit_csr_dvp.sv':
-            return 'DVP-owned'          # RTL of this IP (rtl/ and rtl/csr/)
-        return 'shared'                 # 000_Common cells and the 001/002 FIFO modules reused by this IP
-    rows = defaultdict(lambda: defaultdict(lambda: [0, 0]))   # file -> metric -> [covered, total]
-    uncovered = []
-    for (f, l, n, page, o, h, S), c in pts.items():
-        base = os.path.basename(f.replace('\\', '/'))
-        group = group_of(base)
-        if page.startswith('v_toggle'):
-            metric = 'toggle'
-        elif o in BRANCH_KINDS:
-            metric = 'branch'
-        elif page.startswith('v_line') or page.startswith('v_branch'):
-            metric = 'line'
-        else:
+    ap = argparse.ArgumentParser(); ap.add_argument('--out', required=True); ap.add_argument('--cam-dir'); ap.add_argument('--jobs', type=int, default=1)
+    ap.add_argument('--only'); ap.add_argument('--reuse', action='store_true'); a = ap.parse_args(); R.allowed_jobs(a.jobs)
+    a.out = os.path.abspath(a.out); os.makedirs(a.out, exist_ok=True)
+    cfgs = a.only.split(',') if a.only else [c for c in CONFIGS if a.cam_dir or not c.startswith('cam_')]
+    if a.cam_dir:
+        a.cam_dir = os.path.abspath(a.cam_dir); CAM.check(a.cam_dir)
+    if not a.reuse:
+        tmp = tempfile.mkdtemp(prefix='dvp_cov_')
+        try:
+            with ThreadPoolExecutor(a.jobs) as ex:
+                list(ex.map(lambda c: one_config(c, a, tmp), cfgs))
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+    pts, runs = {}, {}
+    for f in sorted(os.listdir(os.path.join(a.out, 'points'))):
+        j = json.load(open(os.path.join(a.out, 'points', f))); runs[f[:-5]] = '%d/%d' % (j['pass'], j['cases'])
+        for p in j['points']:
+            pts[tuple(p[:-1])] = pts.get(tuple(p[:-1]), 0) + p[-1]
+    rules = list(csv.DictReader(open(EXCL, encoding='utf-8'))) if os.path.exists(EXCL) else []
+    for r in rules:
+        r['used'] = 0; r['hit'] = 0
+    owned = lambda b: b.startswith('m_dvp_') or b == 'm_vlsit_csr_dvp.sv'          # RTL of this IP; the FIFO, synchronizer and cell libraries have their own projects
+    raw, adj = defaultdict(lambda: [0, 0]), defaultdict(lambda: [0, 0]); files = defaultdict(lambda: defaultdict(lambda: [0, 0, 0])); opened = []
+    for (base, l, n, page, o, inst, s), c in pts.items():
+        m = metric_of(page, o)
+        if m is None or not owned(base):
             continue
-        rows[(group, base)][metric][1] += 1
-        rows[(group, base)][metric][0] += c > 0
-        if group == 'DVP-owned' and metric in ('line', 'branch') and c == 0:
-            uncovered.append((base, int(l or 0), metric, o, h))
-    summary = {'cases': len(cases), 'cases_pass': passed, 'files': {}, 'totals': {}}
-    tot = defaultdict(lambda: [0, 0])
-    for (group, base), m in sorted(rows.items()):
-        summary['files']['%s/%s' % (group, base)] = {k: {'covered': v[0], 'total': v[1], 'percent': round(100.0 * v[0] / v[1], 1) if v[1] else None} for k, v in m.items()}
-        for k, v in m.items():
-            tot[(group, k)][0] += v[0]; tot[(group, k)][1] += v[1]
-    for (group, k), v in sorted(tot.items()):
-        summary['totals']['%s/%s' % (group, k)] = {'covered': v[0], 'total': v[1], 'percent': round(100.0 * v[0] / v[1], 1) if v[1] else None}
-    json.dump(summary, open(os.path.join(a.out, 'coverage_summary.json'), 'w', encoding='utf-8'), indent=1)
+        raw[m][0] += c > 0; raw[m][1] += 1; fm = files[base][m]
+        ex = next((r for r in rules if r['file'] == base and r['metric'] == m and (re.fullmatch(r['construct'], o) or re.fullmatch(r['construct'], '%s@%d' % (o, l)))), None)
+        if ex is not None:
+            ex['used'] += 1; ex['hit'] += c > 0
+        if ex is not None and c == 0:
+            fm[2] += 1; continue
+        adj[m][0] += c > 0; adj[m][1] += 1; fm[0] += c > 0; fm[1] += 1
+        if c == 0:
+            opened.append((base, l, m, o, inst))
+    pct = lambda v: round(100.0 * v[0] / v[1], 2) if v[1] else None
+    for t in (raw, adj):
+        t['all'] = [sum(t[m][i] for m in ('line', 'branch', 'toggle')) for i in (0, 1)]
+    out = {'configurations': runs, 'raw': {m: {'covered': v[0], 'total': v[1], 'percent': pct(v)} for m, v in raw.items()},
+           'after_exclusions': {m: {'covered': v[0], 'total': v[1], 'percent': pct(v)} for m, v in adj.items()},
+           'exclusion_rules': [{k: r[k] for k in ('file', 'metric', 'construct', 'reason', 'used')} for r in rules]}
+    json.dump(out, open(os.path.join(a.out, 'coverage_summary.json'), 'w', encoding='utf-8'), indent=1)
     with open(os.path.join(a.out, 'coverage_summary.txt'), 'w', encoding='utf-8') as f:
-        f.write('Verilator code coverage, base configuration regression (%d cases, %d pass)\n\n' % (len(cases), passed))
-        for k, v in summary['totals'].items():
-            f.write('TOTAL %-22s %5d / %-5d %s%%\n' % (k, v['covered'], v['total'], v['percent']))
-        f.write('\n')
-        for k, m in summary['files'].items():
-            f.write('%-48s %s\n' % (k, '  '.join('%s %d/%d (%s%%)' % (mk, mv['covered'], mv['total'], mv['percent']) for mk, mv in sorted(m.items()))))
+        f.write('DVP-owned RTL, Verilator coverage; passing cases per configuration: %s\n' % ', '.join('%s %s' % x for x in runs.items()))
+        for name, t in (('raw', raw), ('after exclusions', adj)):
+            for m in ('line', 'branch', 'toggle', 'all'):
+                f.write('%-17s %-7s %5d / %-5d %6.2f %%\n' % (name, m, t[m][0], t[m][1], pct(t[m]) or 0))
+        for b, ms in sorted(files.items()):
+            f.write('%-28s %s\n' % (b, '  '.join('%s %d/%d (excluded %d)' % (m, v[0], v[1], v[2]) for m, v in sorted(ms.items()))))
     with open(os.path.join(a.out, 'coverage_uncovered.txt'), 'w', encoding='utf-8') as f:
-        f.write('Uncovered line/branch points of DVP-owned RTL (file, line, kind, construct, hierarchy)\n')
-        for base, l, metric, o, h in sorted(set(uncovered)):
-            f.write('%-28s %5d %-7s %-8s %s\n' % (base, l, metric, o, h))
+        for x in sorted(set(opened)):
+            f.write('%-28s %5d %-7s %-40s %s\n' % x)
     print(open(os.path.join(a.out, 'coverage_summary.txt'), encoding='utf-8').read())
-    return 0
+    wrong = [r for r in rules if r['used'] == 0 or r['hit'] > 0]
+    for r in wrong:
+        print('EXCLUSION RULE matches no point, or a point that was hit:', r['file'], r['construct'], 'hit', r['hit'])
+    return 1 if wrong else 0
 
 
 if __name__ == '__main__':

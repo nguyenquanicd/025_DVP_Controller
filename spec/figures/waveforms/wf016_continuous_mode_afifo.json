@@ -44,19 +44,19 @@
       "wave": "0.....1..1..1...."
     },
     {
-      "name": "AFIFO write",
+      "name": "FIFO write",
       "wave": "0.....1..1..1...."
     },
     {
-      "name": "AFIFO read/pop",
+      "name": "FIFO read/pop",
       "wave": "0...........1.1.."
     }
   ],
   "head": {
-    "text": "WF-016 \u2014 PCLK_MODE=0: continuous PCLK writes every qualified sample to AFIFO"
+    "text": "WF-016 \u2014 PCLK_MODE=0: continuous PCLK writes every qualified sample to the FIFO"
   },
   "foot": {
-    "text": "Illustrative; clocks not to scale. Each selected sample edge with HREF active after VSYNC frame start writes one entry. AFIFO supports unrelated PCLK/APB rates; no fixed frequency ratio applies."
+    "text": "Illustrative; clocks not to scale. Each selected sample edge with HREF active after VSYNC frame start writes one entry. The FIFO supports unrelated PCLK/APB rates; no fixed frequency ratio applies."
   },
   "config": {
     "hscale": 2

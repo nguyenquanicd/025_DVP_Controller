@@ -2,9 +2,9 @@
 
 ## IP overview and status
 
-Digital Video Port (DVP) camera capture controller with an Advanced Peripheral Bus 4 (APB4) programming/data interface, two selectable pixel-clock capture paths, first-in-first-out (FIFO) buffering, and direct-memory-access (DMA) batch request/acknowledge signals.
+Digital Video Port (DVP) camera capture controller with an Advanced Peripheral Bus 4 (APB4) programming/data interface, two selectable pixel-clock capture paths into one shared first-in-first-out (FIFO) buffer, direct-memory-access (DMA) batch request/acknowledge signals, and one combined interrupt output with a status for each frame. Pixel packing, frame padding and overflow recovery are separate software options.
 
-The normative design package is HDS v0.3 and CSR v1.1. See [spec/README.md](spec/README.md) for the key HDS, CSR workbook/JSON, block diagrams, and waveform assets. The consolidated review status is [REVIEW_STATUS_2026-11-23.md](review/REVIEW_STATUS_2026-11-23.md); older reports remain dated evidence for the revisions they reviewed.
+The normative design package is HDS v0.6 and CSR v1.2. See [spec/README.md](spec/README.md) for the key HDS, CSR workbook/JSON, block diagrams, and waveform assets. The consolidated review status is [REVIEW_STATUS_2026-11-23.md](review/REVIEW_STATUS_2026-11-23.md); older reports remain dated evidence for the revisions they reviewed.
 
 ## Directory organization
 
@@ -20,14 +20,24 @@ No .log file belongs in rtl/. New lint logs go to lint/, specification checks to
 
 ## Capture and software behavior
 
-- DVP_CTRL.PCLK_MODE=0 selects continuous PCLK capture into the asynchronous FIFO.
-- DVP_CTRL.PCLK_MODE=1 selects valid-pixel gated PCLK capture through the data/toggle bridge and APB-clocked FIFO. Integration must provide at least four APB cycles between sampled pixels and a VSYNC pulse lasting at least four APB cycles.
+- DVP_CTRL.PCLK_MODE=0 selects continuous PCLK capture; PCLK writes the FIFO.
+- DVP_CTRL.PCLK_MODE=1 selects valid-pixel gated PCLK capture through the data/toggle bridge; the APB clock writes the same FIFO. Integration must provide at least four APB cycles between sampled pixels and a VSYNC pulse lasting at least four APB cycles.
 - Capture starts at the next active VSYNC after enable. Clearing capture enable stops new samples after control crosses into the sensor-clock domain and preserves queued FIFO pixels.
-- FIFO full drops the new pixel and sets sticky OVERFLOW; software clears it with write-one-to-clear (W1C).
-- FIFO flush is accepted only while capture is disabled and DMA reads are stopped. In continuous mode, PCLK must run while the reset handshake completes.
-- DVP_FRAME_COUNT increments for each accepted active VSYNC frame start and wraps modulo 2^32. FIFO flush does not clear it.
-- DVP_TIMEOUT resets to 0xFFFF_FFFF APB cycles; software can program a shorter empty-read timeout. Zero requests an immediate empty-read error.
-- Pixel width, PCLK sample edge, VSYNC/HREF active levels, FIFO depth, and FIFO_DATA address are elaboration parameters. Defaults are 8-bit, rising-edge, active-high qualifiers, and FIFO depth 8. FIFO depth must be a power of two and at least 2.
+- One DMA request is one batch of exactly DVP_WMARK reads of FIFO_DATA, before or after the acknowledge. The next request follows as soon as the FIFO holds another batch. Software written for CSR v1.1 that read fewer words than the watermark per request must be changed: the batch stays open until all its words are read, the FIFO is flushed or the watermark is set to zero.
+- DVP_CTRL.PACK_EN=1 returns four 8-bit pixels, or two 10/12-bit pixels, per FIFO_DATA read, first pixel in the lowest bits. Watermark and level then count words; the FIFO depth always counts pixels.
+- DVP_CTRL.PAD_EN=1 completes each frame with zero pixels to a whole DMA batch, at the next VSYNC or when capture stops. The sensor blanking must be long enough for this padding.
+- DVP_CTRL.DROP_EN=1 drops the rest of a frame after an overflow and restarts capture at the next VSYNC, so later frames stay aligned.
+- `o_int_dvp` is one combined interrupt. DVP_FIFO_STS holds the events, cleared by writing one: OVF (pixel lost), SOF (frame start), DONE (all words of the ended frames left the FIFO), ERR (a frame lost pixels or had none), RD_ERR (FIFO_DATA error response) and STOP (capture off and FIFO empty). DATA_RDY is a level for software that reads without a DMA. DVP_IRQ_EN has the enables at the same bit positions; 0x060 (DONE and ERR) is the recommended value for video with a DMA.
+- DVP_FRAME_STS shows which of the last four ended frames lost pixels, whether the newest one was empty, and a 4-bit count of ended frames, so a late interrupt handler still finds the damaged frame.
+- A frame ends at the next VSYNC or when capture stops. DONE means that the FIFO was read, not that the DMA finished its memory writes. HDS section 6.4 lists the limits.
+- The two new registers are at 0x1C and 0x20, so the FIFO_DATA address parameter must be above 0x20.
+- PCLK_MODE, PACK_EN, PAD_EN and DROP_EN change only while capture is off and the FIFO is drained; read DVP_CTRL back. HDS section 11.2 lists the settings per use case.
+- Keep DVP_WMARK constant while capture is on or a batch is open. The choice of watermark, the pixel-rate limit and the gate count per depth are in HDS section 13.
+- With these bits at 0 the data format is that of v1.1. FIFO full then drops the new pixel and sets sticky OVERFLOW; software clears it with write-one-to-clear (W1C).
+- FIFO flush is accepted only while capture is disabled and DMA reads are stopped. In continuous mode, PCLK must run until the request clears.
+- DVP_FRAME_COUNT increments for each accepted active VSYNC frame start and wraps modulo 2^16. FIFO flush does not clear it.
+- DVP_TIMEOUT is 16 bits and resets to 0xFFFF APB cycles; software can program a shorter empty-read timeout. Zero requests an immediate empty-read error.
+- Pixel width, PCLK sample edge, VSYNC/HREF active levels, FIFO depth, and FIFO_DATA address are elaboration parameters. Defaults are 8-bit, rising-edge, active-high qualifiers, and FIFO depth 32. FIFO depth is 8, 16, 32 or 64 pixels.
 
 ## Build, lint, and verification
 
