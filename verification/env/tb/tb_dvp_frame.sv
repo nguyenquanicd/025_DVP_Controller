@@ -113,27 +113,43 @@ module tb_dvp_frame;
       eq("bits outside the pixels are zero", x, 0);
     end
   endtask
-  // frame-by-frame comparison: unit = pixels per DMA batch (pad_en) or per word (packing only)
+  // Frame-by-frame comparison: unit = pixels per DMA batch (pad_en) or per word (packing only). Every sent frame appears as a prefix of 0 to all of its
+  // pixels, filled with zeros up to a whole unit. A pixel of a later frame can equal the next pixel of a cut frame by chance, so the longest match is
+  // tried first and shorter cuts at a unit boundary follow. Damaged data still fails: then no choice of cuts explains all received pixels.
+  int  cut_len [0:255];          // pixels of each frame found in the received data
+  bit  cut_bad [longint];        // {frame, position} pairs already known to lead nowhere
+  int  cut_far;                  // furthest explained position, for the error message
+  function automatic bit match_from(input int f, input int p, input int unit);
+    int n, m, stop; bit z; longint key;
+    if (p > cut_far) cut_far = p;
+    if (p == npix()) begin for (int i = f; i < nf; i++) cut_len[i] = 0; return 1; end
+    if (f >= nf || p > npix()) return 0;
+    key = (longint'(f) << 32) | longint'(p);
+    if (cut_bad.exists(key)) return 0;
+    n = f_len[f]; m = 0;
+    while (m < n && p + m < npix() && gotpix(p + m) === u_src.sent_q[f_first[f] + m]) m++;
+    stop = ((m + unit - 1) / unit) * unit; z = (p + stop <= npix());
+    for (int i = m; i < stop && p + i < npix(); i++) if (gotpix(p + i) != 0) z = 0;
+    if (z && match_from(f + 1, p + stop, unit)) begin cut_len[f] = m; return 1; end
+    for (int c = ((m - 1) / unit) * unit; m > 0 && c >= 0; c -= unit)
+      if (match_from(f + 1, p + c, unit)) begin cut_len[f] = c; return 1; end
+    cut_bad[key] = 1;
+    return 0;
+  endfunction
   task automatic check_frames(input int unit);
-    int p, f, n, m, stop; bit z; p = 0; f = 0; skipped = 0;
+    bit good; skipped = 0; cut_far = 0; cut_bad.delete();
     check_unused_bits();
-    while (p < npix() && f < nf) begin
-      n = f_len[f]; m = 0;
-      while (m < n && p + m < npix() && gotpix(p + m) === u_src.sent_q[f_first[f] + m]) m++;
-      stop = p + ((m + unit - 1) / unit) * unit; z = 1;
-      for (int i = p + m; i < stop && i < npix(); i++) if (gotpix(i) != 0) z = 0;
-      // Nothing matches, or a few first pixels match by chance and no padding follows: this frame is missing as a whole and the words belong to a
-      // later frame. Damaged data cannot hide here: they match no later frame, so the check after the loop fails.
-      if (m == 0 || !z) begin f++; skipped++; c_lost++; end
+    if (nf > 256) $fatal(1, "check_frames: more than 256 frames");
+    good = match_from(0, 0, unit);
+    eq("every received pixel belongs to a sent frame", good ? npix() : cut_far, npix());
+    if (good) for (int f = 0; f < nf; f++) begin
+      if (cut_len[f] == 0) begin skipped++; c_lost++; end
       else begin
-        c_pad += stop - p - m;
-        if (m < n) begin skipped++; c_trunc++; end else c_full++;
-        if (m % LANES != 0) c_partial++;
-        p = stop; f++;
+        c_pad += (unit - cut_len[f] % unit) % unit;
+        if (cut_len[f] < f_len[f]) begin skipped++; c_trunc++; end else c_full++;
+        if (cut_len[f] % LANES != 0) c_partial++;
       end
-    end
-    eq("every received pixel belongs to a sent frame", p, npix());
-    if (f < nf) begin skipped += nf - f; c_lost += nf - f; end
+    end else ok(0, "received data does not split into frames", cut_far, npix());
   endtask
   // drop_en = 0: pixels can be missing anywhere, the rest keeps its order; zeros may be inserted at frame boundaries. The nonzero pixels must be a
   // subsequence of the sent ones, and nothing is missing when their numbers are equal (a lost pixel of value zero cannot be told from padding).
@@ -189,7 +205,8 @@ module tb_dvp_frame;
   task automatic cfg(input bit gated, input bit pk, input bit pd, input bit dr);
     logic [31:0] c, d;
     c = cbits(gated, pk, pd, dr); w(A_CTRL, c); r(A_CTRL, d); eq("mode bits accepted", d, c); pack = pk;
-    w(A_CTRL, c | C_EN); idle(30);
+    // OP-001: a frame is accepted only after the enable crossed into PCLK (two flops), so a slow PCLK needs its own cycles before the first VSYNC
+    w(A_CTRL, c | C_EN); idle(30); if (!gated) repeat (4) @(posedge dvp_clk);
   endtask
   task automatic stop(input bit gated, input logic [31:0] c);
     w(A_CTRL, c); if (!gated) repeat (8 + LANES * (wm + 1)) @(posedge dvp_clk); idle(40);
@@ -246,10 +263,10 @@ module tb_dvp_frame;
     if (!gated) u_src.start_clk(25.0); else u_src.stop_clk();
     idle(40); w(A_TO, 32'd3000); w(A_WM, wm); cfg(gated, 0, 0, 0);
     fork
-      send(gated, 6, 60, 2);
+      send(gated, (wm > 16) ? 12 : 6, 60, 2);                // long enough for more than five batches
       begin : legacy_dma
-        int quiet; quiet = 0;
-        while (quiet < 400) begin
+        int quiet, limit; quiet = 0; limit = 400 + 8 * wm;     // longer than one batch of pixels needs in either mode
+        while (quiet < limit) begin
           @(posedge clk); quiet++;
           if (dma_req) begin
             quiet = 0; idle(4);
@@ -376,7 +393,8 @@ module tb_dvp_frame;
             while (dma_busy) @(posedge clk); dma_on = 0; @(posedge clk); while (dma_busy) @(posedge clk);
             send(gated, 1, P_DEPTH + 1 + rnd(5), 1); idle(20); dma_on = 1;
           end
-          x_lost.push_back(kind == 2); x_empty.push_back(kind == 0); idle(20); dma_settle();
+          // the next VSYNC comes after the padding of the previous frame (one pixel per write clock); an earlier one merges two frame ends (HDS 6.4)
+          x_lost.push_back(kind == 2); x_empty.push_back(kind == 0); if (!gated) repeat (8 + LANES * (wm + 1)) @(posedge dvp_clk); idle(20); dma_settle();
         end
         if (g == 5) begin stop(gated, cbits(gated, 1, 1, 1)); dma_settle(); idle(20); end
         ended = x_lost.size() - ((g == 5) ? 0 : 1); r(A_FST, d);
@@ -433,6 +451,10 @@ module tb_dvp_frame;
       new_session(); w(A_STS, S_ALL); w(A_CTRL, c | C_EN); idle(30); dma_on = 1;
       send(gated, 1, 1, 1); send_vb(gated, 1, 9, 1, 1); send(gated, 1, 7, 1); stop(gated, c); dma_settle(); dma_on = 0;
       r(A_STS, d); check_frames(wm * LANES); eq("frame 1 dropped as a whole", skipped, 1); eq("loss during padding is reported", d[3], 1); eq("two frames received", c_full >= 2, 1);
+      // a frame of one pixel falls into the padding while the FIFO still has space, so only the padding can cause and report its loss
+      new_session(); w(A_STS, S_ALL); w(A_CTRL, c | C_EN); idle(30); dma_on = 1;
+      send(gated, 1, 1, 1); send_vb(gated, 1, 1, 1, 1); send(gated, 1, 7, 1); stop(gated, c); dma_settle(); dma_on = 0;
+      r(A_STS, d); check_frames(wm * LANES); eq("one-pixel frame dropped", skipped, 1); eq("loss during padding with space in the FIFO is reported", d[3], 1);
     end
     w(A_CTRL, gated ? C_GATED : 0);
   endtask

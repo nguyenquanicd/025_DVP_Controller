@@ -126,12 +126,15 @@ module f_flush (
   wire [3:0] rdiff = f_rbin - rbin_q;
   wire [7:0] wnow = wcnt + {4'd0, wdiff};
   wire [7:0] rnow = rcnt + {4'd0, rdiff};
+  // The first pixel of the next frame can be stored in the cycle of its frame start, before the end of the old frame is launched. With packing the old
+  // frame is filled to a whole word, so such a pixel is the only possible remainder; the assertion on f_wend below checks this.
+  wire [7:0] wframe = f_pack ? {wnow[7:2], 2'b00} : wnow;
   always @(posedge clk) begin
     if (!f_rst_n) begin
       wcnt <= 8'd0; rcnt <= 8'd0; w_target <= 8'd0; r_target <= 8'd0; wbin_q <= 4'd0; rbin_q <= 4'd0; done_due <= 1'b0; late <= 3'd0; w_ends <= 2'd0; r_single <= 1'b0;
     end else begin
       wcnt <= wnow; rcnt <= rnow; wbin_q <= f_wbin; rbin_q <= f_rbin;
-      if (f_wend == 1'b1) w_target <= wnow;     // a comparison: a bare late-connected wire loses its driver in the proc pass
+      w_target <= ({8{f_wend}} & wframe) | ({8{~f_wend}} & w_target);   // no if: the proc pass drops the driver of a bare late-connected wire
       if (fr_end) begin r_target <= w_target; r_single <= (w_ends == 2'd1) && !f_wend; end
       w_ends <= (fr_end ? 2'd0 : w_ends) + ((f_wend && (fr_end || w_ends != 2'd3)) ? 2'd1 : 2'd0);
       done_due <= fr_end || (done_due && !fr_done);
@@ -140,6 +143,7 @@ module f_flush (
   end
   always @(posedge clk) if (past_valid && rst_n && $past(rst_n) && f_rst_n && $past(f_rst_n)) begin
     if (fr_done) begin assert (done_due); if (r_single) assert (rnow >= r_target); end       // never early: every pixel and padding zero of the frame was removed
+    if (f_wend && f_pack) assert (wnow[1:0] <= 2'd1);                          // a frame end is word aligned, except for that one pixel
     assert (late < 3'd2);                                                       // never missing: it follows the last read at once
     if (stopped) begin assert (!cap); assert (empty); end
   end

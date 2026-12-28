@@ -376,6 +376,18 @@ module tb_dvp_controller;
         csr_r(A_LVL, r); expect_eq("no stale sample after a flush with samples in flight", r, 0);
       end
     end
+    // one write with both bits starts neither the capture nor a flush
+    csr_w(A_CTRL, {29'h0, 1'b1, gated, 1'b1});
+    csr_r(A_CTRL, r); expect_eq("a write with flush and capture enable starts neither", r[2:0], {1'b0, gated, 1'b0});
+    // a capture start written while the flush is pending is ignored, during the flush and after it
+    set_ctrl(gated, 1); emit_frame(gated, 2, 4, 0, 72, 1); idle(100); set_ctrl(gated, 0); idle(40);
+    csr_r(A_LVL, r); expect_eq("words buffered before the flush", r != 0, 1);
+    csr_w(A_CTRL, {29'h0, 1'b1, gated, 1'b0});
+    csr_w(A_CTRL, {29'h0, 1'b0, gated, 1'b1});
+    csr_r(A_CTRL, r); expect_eq("capture start is ignored while the flush is pending", r[2:0], {1'b1, gated, 1'b0});
+    polls = 0; r = 32'h4;
+    while (r[2] && polls < 200) begin csr_r(A_CTRL, r); polls++; end
+    expect_eq("flush completed and capture still off", r[2:0], {1'b0, gated, 1'b0});
   endtask
 
   // t_dvp_flush_race: a CTRL write issued while a flush is pending (ignored by ERR-007) at every offset around the hardware done pulse

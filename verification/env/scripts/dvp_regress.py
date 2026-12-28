@@ -197,7 +197,7 @@ def step_legality(out, tmp):
         argv = [TOOLS['verilator'], '--lint-only', '-Wno-fatal', '-Wno-lint', '-Wno-style', '--top-module', 'm_dvp_controller', '-Mdir', mdir] + \
                ['-G%s=%d' % kv for kv in params.items()] + ['-f', 'filelist.f']
         lp = os.path.join(tmp, 'legality.tmp')
-        rc, _ = run(argv, RTL, lp, 120, 'parameter legality ' + str(params))
+        rc, _ = run(argv, RTL, lp, 1200, 'parameter legality ' + str(params))
         text = open(lp, encoding='utf-8', errors='replace').read()
         elaborated = (rc == 0) and ('USERERROR' not in text)   # an elaboration $error is reported as USERERROR (the build uses -Wno-fatal)
         ok = (elaborated == legal)

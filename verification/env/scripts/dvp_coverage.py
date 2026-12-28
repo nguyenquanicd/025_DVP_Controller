@@ -15,7 +15,7 @@ import dvp_regress as R
 import dvp_camera as CAM
 
 BRANCH_KINDS = {'if', 'else', 'elsif', 'case', 'cond', 'branch'}
-CONFIGS = ['base', 'w10e1v0', 'f_d8', 'f_d32', 'f_w10', 'f_w12', 'cam_pulp', 'cam_elphel12']
+CONFIGS = ['base', 'w10e1v0', 'f_d8', 'f_d32', 'f_d64', 'f_w10', 'f_w12', 'cam_pulp', 'cam_elphel12']
 EXCL = os.path.join(R.ENVD, 'config', 'coverage_exclusions.csv')
 
 

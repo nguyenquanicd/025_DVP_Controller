@@ -17,8 +17,9 @@ def run_job(formal_dir, name, task, work, log_path):
     env = {k: os.environ[k] for k in ('SystemRoot', 'TEMP', 'TMP', 'USERPROFILE', 'COMSPEC') if k in os.environ}
     env['PATH'] = os.pathsep.join(PATHS + [os.path.join(env.get('SystemRoot', r'C:\Windows'), 'System32')])
     t0 = time.time()
+    # the bounded proof of f_flush needs about one hour; its .sby file sets a limit of 7200 s, after which sby reports TIMEOUT
     p = subprocess.run([r'C:\Tools\oss-cad-suite\bin\sby.exe', '-f', '-d', os.path.join(work, '%s_%s' % (name, task)), name + '.sby', task],
-                       cwd=formal_dir, env=env, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=1800)
+                       cwd=formal_dir, env=env, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=7800)
     text = p.stdout + p.stderr
     # keep the tool log readable and independent of the temporary path
     text = text.replace(work, '<tmp>')

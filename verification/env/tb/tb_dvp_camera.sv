@@ -71,7 +71,8 @@ module tb_dvp_camera;
   dv_apb_requester u_apb (.i_clk(clk), .i_rst_n(rst_n), .o_paddr(paddr), .o_psel(psel), .o_penable(penable), .o_pwrite(pwrite),
     .o_pwdata(pwdata), .o_pstrb(pstrb), .o_pprot(pprot), .i_pready(pready), .i_prdata(prdata), .i_pslverr(pslverr));
 
-  int errors = 0, checks = 0, c_full = 0, c_trunc = 0, c_missed = 0, c_start = 0, c_done = 0, c_err = 0;
+  int errors = 0, checks = 0, c_full = 0, c_trunc = 0, c_missed = 0, c_start = 0, c_done = 0, c_err = 0, c_empty = 0;
+  bit stopping = 0;                                          // capture was switched off by stop()
   task automatic ok(input bit good, input string what, input longint got, input longint exp);
     checks++;
     if (!good) begin errors++; if (errors < 20) $display("DV_ERROR t=%0t %s: got 0x%0h expected 0x%0h", $time, what, got, exp); end
@@ -139,12 +140,16 @@ module tb_dvp_camera;
     end
     eq("every received word belongs to a camera frame", p, total);
   endtask
-  // interrupt service: count the frame starts
+  // interrupt service: count the frame starts, the damaged frames and the frames without pixels (capture stopped in the vertical blanking)
   task automatic serve_irq();
     logic [31:0] d;
     r(A_STS, d); d &= 32'h70; ok(d != 0, "an enabled event raised the interrupt", d, 32'h70); w(A_STS, d);
     if (d[4]) c_start++; if (d[5]) c_done++;
-    if (d[6]) begin c_err++; r(A_FST, d); ok(d[3:0] != 0 && !d[4], "the frame status names a frame with lost pixels", d, 1); end
+    if (d[6]) begin
+      r(A_FST, d);
+      if (d[4]) begin c_empty++; ok(stopping && !d[0], "only the frame that was stopped before its first pixel is empty", d, 32'h10); end
+      else begin c_err++; ok(d[0], "the frame status names the frame with lost pixels", d, 1); end
+    end
   endtask
   initial forever begin : dma_model
     logic [31:0] d; int cost;
@@ -164,7 +169,7 @@ module tb_dvp_camera;
     w(A_CTRL, c); r(A_CTRL, d); eq("mode bits accepted", d, c); idle(20); w(A_CTRL, c | 32'h1); dma_on = 1;
   endtask
   task automatic stop();                                    // capture off a short time after the start of the next frame
-    int q; q = 0; idle(500); w(A_CTRL, cbits(1));
+    int q; q = 0; idle(500); stopping = 1; w(A_CTRL, cbits(1));
     while (q < 400) begin @(posedge clk); if (dma_req || dma_busy) q = 0; else q++; end
     dma_on = 0;
   endtask
@@ -174,7 +179,7 @@ module tb_dvp_camera;
     logic [31:0] d;
     start(1); wait (c_start > frames); stop();
     r(A_STS, d); eq("no overflow", d[3], 0); r(A_LVL, d); eq("FIFO empty", d, 0); r(A_FC, d); eq("frame counter", d, c_start);
-    compare(); eq("complete frames", c_full, frames); eq("no frame lost", c_missed, 0); eq("no frame error", c_err, 0); eq("one done event for every frame", c_done, c_start); ok(c_trunc <= 1, "only the frame that was stopped is cut", c_trunc, 1);
+    compare(); eq("complete frames", c_full, frames); eq("no frame lost", c_missed, 0); eq("no frame error", c_err, 0); ok(c_empty <= 1, "at most the stopped frame is empty", c_empty, 1); eq("one done event for every frame", c_done, c_start); ok(c_trunc <= 1, "only the frame that was stopped is cut", c_trunc, 1);
   endtask
   // memory too slow during the first frame: it is cut and reported; after recovery complete frames follow
   task automatic t_overflow();

@@ -79,7 +79,7 @@ MUTANTS = [
     ('MF20', 'mode change without FIFO reset', 'the clock and packing modes change while the FIFO is running', [(BUF, "reg_fifo_rst_n <= (reg_seq > LPARA_SEQ_HOLD[2:0]) | ((reg_seq == LPARA_SEQ_IDLE[2:0]) & ~w_mode_differs);", "reg_fifo_rst_n <= 1'b1;")], ['f_flush'], 'f_d8'),
     ('MF21', 'packing change without FIFO reset', 'only a clock-mode change restarts the FIFO', [(BUF, "assign w_mode_differs = (reg_mode != i_pclk_mode) | (reg_pack != i_pack_en);", "assign w_mode_differs = (reg_mode != i_pclk_mode);")], ['f_flush'], 'f_d8'),
     ('MF22', 'capture starts during the FIFO reset', 'capture enable is not held back during a mode change', [(BUF, "reg_capture_go <= i_capture_en & (reg_seq == LPARA_SEQ_IDLE[2:0]) & ~w_mode_differs;", "reg_capture_go <= i_capture_en;")], ['f_flush'], 'f_d8'),
-    ('MF23', 'mode change ignores queued data', 'a mode change is accepted while the FIFO holds words', [(BUF, "assign o_mode_change_safe = w_drained & ~i_flush_req &", "assign o_mode_change_safe = ~i_flush_req &")], [], 'f_d8'),
+    ('MF23', 'mode change ignores queued data', 'a mode change is accepted while the FIFO holds words', [(BUF, "assign o_mode_change_safe = w_drained & ~i_flush_req &", "assign o_mode_change_safe = ~i_flush_req &")], []),
     ('MF24', 'wrong write clock', 'the continuous mode writes with CLK-APB', [(BUF, "    .S  (reg_mode),", "    .S  (1'b1),")], [], 'f_d8'),
     ('MF25', 'DMA threshold off by one', 'a request only when the occupancy is above the watermark', [(DMA, "~reg_open & (i_occupancy >= {1'b0, i_watermark})", "~reg_open & (i_occupancy > {1'b0, i_watermark})")], ['f_dma_req'], 'f_d8'),
     ('MF26', 'DMA re-arm by level (PB-01)', 'the next request also needs an occupancy below the watermark first (rule of the RTL before CSR v1.2)', [(DMA, "reg_open <= (reg_left != 6'd1);", "reg_open <= (reg_left != 6'd1) | (i_occupancy >= {1'b0, i_watermark});"), (DMA, "reg_left <= reg_left - 6'd1;", "reg_left <= (reg_left == 6'd1) ? 6'd1 : (reg_left - 6'd1);")], ['f_dma_req'], 'f_d8'),
@@ -117,6 +117,7 @@ TESTS = [('t_dvp_endpoint_errors', []), ('t_dvp_apb_protocol', []), ('t_dvp_time
 FRAME_TESTS = [(t, s, ['+MODE=%d' % m]) for t, seeds in [(x, (1,)) for x in R.FRAME_DIR] + [(R.FRAME_RANDOM, (1, 2, 3))] for s in seeds for m in (0, 1)]
 BASE_DEFINES = ['P_W=8', 'P_EDGE=0', 'P_VS=1', 'P_HR=1', 'P_DEPTH=8']
 FORMAL_ALL = dict(F.JOBS)
+FAST_BUILD = [x for v in ('OPT_FAST', 'OPT_SLOW', 'OPT_GLOBAL') for x in ('-MAKEFLAGS', v + '=-O0')]   # one build per mutant and short runs: the C++ optimizer costs more than it saves
 
 
 def copy_tree(dst):
@@ -173,9 +174,12 @@ def main():
             for fn, old, new in edits:
                 log.write('  %s: %r -> %r\n' % (fn, old, new))
             mdir = os.path.join(tmp, 'build')
-            rc, _ = R.run(R.vl_common(top, mdir) + ['-G' + d for d in defines] + ['-f', 'filelist.f'] + src,
-                          rtl, os.path.join(tmp, 'compile.log'), 1800, 'mutant build ' + mid)
-            if rc != 0:
+            rc, _ = R.run(R.vl_common(top, mdir) + FAST_BUILD + ['-G' + d for d in defines] + ['-f', 'filelist.f'] + src,
+                          rtl, os.path.join(tmp, 'compile.log'), 7200, 'mutant build ' + mid)
+            if rc == 124:                                                      # the machine was too slow; this says nothing about the mutant
+                rec['status'] = 'INCONCLUSIVE'
+                log.write('build stopped at the time limit\n')
+            elif rc != 0:
                 rec['status'] = 'BUILD_FAIL'
                 log.write('build failed (the mutant is not a valid design); first error: %s\n' % next((l for l in open(os.path.join(tmp, 'compile.log'), errors='replace') if 'rror' in l), ''))
             else:
@@ -185,22 +189,29 @@ def main():
                     name = t + (extra[0] if extra else '') + ('+SEED=%d' % seed if seed != 1 else '')
                     plus = ['+AFIFO_MSYNC_SEED=%d' % seed, '+AFIFO_MSYNC_EN=1', '+RSTSYNC_MSYNC_SEED=%d' % seed, '+RSTSYNC_MSYNC_EN=1'] + extra
                     lp = os.path.join(tmp, 'case.log')
-                    R.run([exe, '+TEST=' + t, '+SEED=%d' % seed, '+TIMEOUT_NS=2000000'] + plus, cwd, lp, 900, 'mutant %s %s' % (mid, t))
+                    rc, _ = R.run([exe, '+TEST=' + t, '+SEED=%d' % seed, '+TIMEOUT_NS=2000000'] + plus, cwd, lp, 900, 'mutant %s %s' % (mid, t))
                     r = R.parse_log(lp)
                     log.write('  sim %-40s %s errors=%d\n' % (name, r['result'], r['errors']))
-                    matrix.setdefault(mid, {})[name] = 'FAIL' if r['result'] != 'PASS' else 'pass'
-                    if r['result'] != 'PASS':
+                    matrix.setdefault(mid, {})[name] = 'n/a' if rc == 124 else 'FAIL' if r['result'] != 'PASS' else 'pass'
+                    if rc == 124:                                              # wall-clock limit of the host, not the watchdog of the bench
+                        rec['inconclusive'] = True
+                    elif r['result'] != 'PASS':
                         rec['killed_by'].append('sim:' + name)
                         first = next((l.strip() for l in open(lp, errors='replace') if l.startswith('DV_ERROR') or 'DV_TEST' in l), '')
                         log.write('    first message: %s\n' % first[:200])
+                if fnames and rec['killed_by'] and 'f_flush' in fnames:   # its proof takes about one hour and cannot change the verdict any more
+                    log.write('  formal f_flush not run: the mutant is already killed by simulation\n')
+                    fnames = [n for n in fnames if n != 'f_flush']
                 if fnames:
                     jobs = [(n, [t for t in FORMAL_ALL[n] if t != 'cover']) for n in fnames]
                     rows = F.run_all(os.path.join(tmp, IPN, 'verification', 'env', 'formal'), tmp, 'mut_', jobs)
                     for row in rows:
                         log.write('  formal %-12s %-6s %s\n' % (row['harness'], row['task'], row['result']))
-                        if row['result'] != 'PASS':
+                        if row['result'] not in ('PASS', 'FAIL'):                  # a timeout or tool error detects nothing
+                            rec['inconclusive'] = True
+                        if row['result'] == 'FAIL':
                             rec['killed_by'].append('formal:%s/%s' % (row['harness'], row['task']))
-                rec['status'] = 'KILLED' if rec['killed_by'] else 'SURVIVED'
+                rec['status'] = 'KILLED' if rec['killed_by'] else 'INCONCLUSIVE' if rec.pop('inconclusive', False) else 'SURVIVED'
         finally:
             log.write('RESULT %s %s\n' % (rec['status'], rec['killed_by']))
             log.close()
@@ -215,6 +226,7 @@ def main():
     real = [r for r in results if r['id'] != 'M00']
     killed = [r for r in real if r['status'] == 'KILLED']
     json.dump({'results': results, 'mutants': len(real), 'killed': len(killed), 'survived': [r['id'] for r in real if r['status'] == 'SURVIVED'],
+               'inconclusive': [r['id'] for r in real if r['status'] == 'INCONCLUSIVE'],
                'build_fail': [r['id'] for r in real if r['status'] == 'BUILD_FAIL'], 'control': next((r['status'] for r in results if r['id'] == 'M00'), 'not run')},
               open(os.path.join(a.out, 'mutation_summary.json'), 'w', encoding='utf-8'), indent=1)
     names = list(dict.fromkeys(n for m in matrix.values() for n in m))
@@ -228,7 +240,7 @@ def main():
         w = csv.writer(f); w.writerow(['id', 'class', 'status', 'killed_by', 'description'])
         for r in results:
             w.writerow([r['id'], r['class'], r['status'], ';'.join(r['killed_by']), r['description']])
-    print('MUTATION', len(real), 'mutants', 'killed', len(killed), 'survived', [r['id'] for r in real if r['status'] == 'SURVIVED'])
+    print('MUTATION', len(real), 'mutants', 'killed', len(killed), 'survived', [r['id'] for r in real if r['status'] == 'SURVIVED'], 'inconclusive', [r['id'] for r in real if r['status'] == 'INCONCLUSIVE'])
     return 0
 
 

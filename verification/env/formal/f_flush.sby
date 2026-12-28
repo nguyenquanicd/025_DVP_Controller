@@ -11,6 +11,7 @@ bmc: depth 30
 prove: depth 40
 cover: depth 60
 multiclock off
+timeout 7200
 
 [engines]
 smtbmc z3

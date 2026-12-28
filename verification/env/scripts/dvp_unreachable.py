@@ -29,7 +29,7 @@ def prove(tmp, rows, width, depth, log, false_check, tag):
         l = l.strip()
         if l and not l.startswith('#'):
             files.append(root + '/' + l[6:] if l.startswith('../../') else rtl.replace('\\', '/') + '/' + l)
-    cells = root + '/000_Common/rtl_cells/'; files += [cells + f for f in sorted(os.listdir(cells)) if f.endswith('.sv') and 'SRAM' not in f]
+    cells = root + '/000_Common/rtl_cells/'; have = {os.path.basename(f) for f in files}; files += [cells + f for f in sorted(os.listdir(cells)) if f.endswith('.sv') and 'SRAM' not in f and f not in have]
     ys = os.path.join(tmp, tag + '.ys')
     # the memories are removed: their read data become free two-valued inputs, which can only make a proof harder, never easier
     with open(ys, 'w') as f:
