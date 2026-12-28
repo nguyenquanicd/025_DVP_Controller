@@ -8,7 +8,7 @@ This is the RTL in the repository: one shared FIFO, packing, padding, frame drop
 
 | Item | Result on the v0.6 RTL |
 |---|---|
-| Regression | **273 of 273 cases pass** on the test bench before the scenarios added for MF02 and MF35; the full rerun on the present bench is open. The MF02 scenario passes in builds `f_d8` and `f_d64` (72 of 72 cases); the MF35 scenario is not simulated yet; checker qualification, parameter legality and scope review pass |
+| Regression | **264 of 273 cases pass** on 2026-12-28. The 9 failures are all `t_dvp_flush_handshake` and come from the checker model, which took a capture start as accepted when the design had ignored it (HDS 10.8). The model is corrected and the case passes in a single run (8-bit, depth 8, seed 1); the rerun of the configurations that use this checker is open. Checker qualification, parameter legality and scope review pass |
 | Third-party camera models | **16 of 16 cases pass**: PULP `cam_vip` 9 (7 on the rising edge, 2 on the falling edge), Elphel 12-bit sensor model 5, 10-bit 2 |
 | Formal | **13 of 13 tasks pass**. `f_apb_data`, `f_dma_req` and `f_csr` are proven by k-induction; `f_ctrl` (depth 24) and `f_flush` (depth 30) are bounded checks only |
 | Code coverage, raw (9 configurations, 235 cases, all pass) | line 61/61 (100%), branch 377/380 (99.21%), toggle 4171/4788 (87.11%), all 4609/5229 (**88.14%**) |
@@ -16,7 +16,9 @@ This is the RTL in the repository: one shared FIFO, packing, padding, frame drop
 | Exclusions | 620 points, 22 rows of `env/config/coverage_exclusions.csv`, **approved by the user on 2026-12-27** (Q-EXCL-1 in [decisions_and_gates.md](decisions_and_gates.md)). All 21 expressions are proven unreachable for 8-bit/depth 32, 8-bit/depth 64 and 12-bit/depth 16; a deliberately false assertion is refuted in each |
 | Fail-before check | `t_dvp_legacy_rate` fails on the original RTL in all 4 cases (depth 32 and 8, both clock modes) and passes on this RTL |
 | VLSIT rule check, lint | 0 errors and 17 warnings; Verilator lint 22 warnings, 4 of them in the generated CSR file and the rest in 000_Common |
-| Mutation campaign | **not complete**; state on 2026-12-28, 07:45: 76 of 78 mutants have a verdict, 73 are killed, 2 are equivalent, 1 survived and 2 (MF50, MF51) are open. The control build without a fault passes. M11 and M32 do not change the behaviour, proven by k-induction (M11 with legal APB transfers, tied clocks and 8-bit/depth 8). MF02 (a pixel lost during the padding is not reported) survived first; a new scenario in `t_dvp_short_blank` kills it. MF35 (a capture start during a flush is accepted) survived because no test wrote it; `t_dvp_flush_handshake` now has these writes, and the rerun of MF35 is open |
+| Mutation campaign | 78 mutants: 75 killed, 2 equivalent, 1 open. The control build without a fault passes. M11 and M32 do not change the behaviour, proven by k-induction (M11 with legal APB transfers, tied clocks and 8-bit/depth 8). MF02 (a pixel lost during the padding is not reported) survived first; a new scenario in `t_dvp_short_blank` kills it. MF35 (a capture start during a flush is accepted) survived because no test wrote it; `t_dvp_flush_handshake` now has these writes, and the rerun of MF35 is open |
+
+**Open finding in the RTL (2026-12-28, confirmed by simulation in both clock modes):** while capture runs, one `dvp_ctrl` write with `capture_en`=0 and `fifo_flush`=1 changes nothing: the flush is ignored as specified, but capture also keeps running. The cause is `w_mask_capture_wr` in `m_dvp_apb_service.sv`, which holds `capture_en` for every write with the flush bit; the RTL before v0.4 has the same logic. The sequence of HDS 10.8 (disable capture, then request the flush in a second write) is not affected. No test of the regression covers this write yet, and the RTL is not changed.
 
 Faults found in the test bench, not in the RTL, while this version was verified:
 

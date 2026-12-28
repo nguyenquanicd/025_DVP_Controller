@@ -436,6 +436,8 @@ module dv_dvp_checker #(
     case (ci)
       1: begin
         bit new_en = wd[0]; bit new_mode = wd[1]; bit new_fl = wd[2];
+        // HDS 10.8: a write cannot start capture together with a flush request or while a flush is pending; a flush lasts at least seven cycles
+        bit start_ignored = new_en && !m_cap_en && (new_fl || (m_flush_pend && ($realtime - t_flush) < 7.0 * T_APB_NS));
         bit safe_certain = !m_cap_en && !new_en && stable_since(t_en_clr) && stable_since(t_q_chg) && q_d.size() == 0 && stable_since(t_vs_edge);
         bit rej_certain = m_cap_en || new_en || (q_d.size() != 0 && stable_since(t_q_chg));
         if (new_mode != m_mode || wd[5:3] != m_fmt) begin
@@ -448,7 +450,7 @@ module dv_dvp_checker #(
             m_flush_pend = 1; t_flush = $realtime; q_d.delete(); q_u.delete(); q_t.delete(); t_q_chg = $realtime; hit("cg_flush_invalid_and_blocked_read");
           end else hit("cg_flush_ignored_while_enabled");
         end
-        if (new_en != m_cap_en) begin
+        if (new_en != m_cap_en && !start_ignored) begin
           if (new_en) begin t_en_set = $realtime; end
           else begin t_en_clr = $realtime; m_armed = 0; m_armed_unc = 0; end
           m_cap_en = new_en;
