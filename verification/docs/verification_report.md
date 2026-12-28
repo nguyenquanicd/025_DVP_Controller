@@ -12,7 +12,7 @@ This is the RTL in the repository: one shared FIFO, packing, padding, frame drop
 | Third-party camera models | **16 of 16 cases pass**: PULP `cam_vip` 9 (7 on the rising edge, 2 on the falling edge), Elphel 12-bit sensor model 5, 10-bit 2 |
 | Formal | **13 of 13 tasks pass**. `f_apb_data`, `f_dma_req` and `f_csr` are proven by k-induction; `f_ctrl` (depth 24) and `f_flush` (depth 30) are bounded checks only |
 | Code coverage, raw (9 configurations, 235 cases, all pass) | line 61/61 (100%), branch 377/380 (99.21%), toggle 4171/4788 (87.11%), all 4609/5229 (**88.14%**) |
-| Code coverage after the approved exclusions | 4609/4609 (**100%**) |
+| Code coverage after the approved exclusions | 4609/4609 (**100%**). On 2026-12-28 the user accepted this figure as meeting the 98% coverage goal; the raw figure above stays below 98% |
 | Exclusions | 620 points, 22 rows of `env/config/coverage_exclusions.csv`, **approved by the user on 2026-12-27** (Q-EXCL-1 in [decisions_and_gates.md](decisions_and_gates.md)). All 21 expressions are proven unreachable for 8-bit/depth 32, 8-bit/depth 64 and 12-bit/depth 16; a deliberately false assertion is refuted in each |
 | Fail-before check | `t_dvp_legacy_rate` fails on the original RTL in all 4 cases (depth 32 and 8, both clock modes) and passes on this RTL |
 | VLSIT rule check, lint | 0 errors and 17 warnings; Verilator lint 22 warnings, 4 of them in the generated CSR file and the rest in 000_Common |
