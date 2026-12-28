@@ -2,18 +2,37 @@
 
 Block `m_dvp_controller` (HDS v0.3, CSR v1.1, APB4 Issue D). Verilator 5.053, plain SystemVerilog, 2026-11-24. Evidence: `../sim/final/` (one retained result set; `manifest.sha256` lists the hash of every source and output). AI-generated candidate (R-117): this report states measured results only (R-100). **It is not a closure and not a sign-off.**
 
-## 0. Status for HDS v0.6 (2026-12-26, read first)
+## 0. Status for HDS v0.6 (2026-12-27, read first)
 
-This is the RTL in the repository: one shared FIFO, packing, padding, frame drop, one combined interrupt and a status per frame. **Its verification is not complete.** Every later section describes an older version.
+This is the RTL in the repository: one shared FIFO, packing, padding, frame drop, one combined interrupt and a status per frame. Every later section describes an older version. This is not a closure and not a sign-off: gate G5 is not requested.
 
 | Item | Result on the v0.6 RTL |
 |---|---|
-| VLSIT rule check | 0 errors, 17 warnings |
-| Simulation, build `f_d8` (8-bit, depth 8) | 41 of 42 cases pass, including all interrupt and frame-status tests in both clock modes. `t_dvp_frame_random` seed 3 in continuous mode failed in the comparison of the test bench. A correction of the comparison is in this version, but it has not been run yet |
-| Formal | 12 of 13 tasks pass. The bounded proof of `f_flush` failed on "`done` is never early". The counterexample shows a fault of the harness, not of the RTL: Yosys dropped the driver of one harness condition, so the reference moved without a frame end. The harness is corrected; its rerun has not finished |
-| Full regression, camera models, coverage, mutation, lint | **Not run on this version** |
-| Coverage exclusions | `env/config/coverage_exclusions.csv` belongs to v0.4 and names modules that no longer exist; it must be rebuilt before use |
-| Specification | The drawing of the DMA request state machine is still the old three-state one; the state table and the embedded JSON are correct |
+| Regression | **273 of 273 cases pass** on the test bench before the scenarios added for MF02 and MF35; the full rerun on the present bench is open. The MF02 scenario passes in builds `f_d8` and `f_d64` (72 of 72 cases); the MF35 scenario is not simulated yet; checker qualification, parameter legality and scope review pass |
+| Third-party camera models | **16 of 16 cases pass**: PULP `cam_vip` 9 (7 on the rising edge, 2 on the falling edge), Elphel 12-bit sensor model 5, 10-bit 2 |
+| Formal | **13 of 13 tasks pass**. `f_apb_data`, `f_dma_req` and `f_csr` are proven by k-induction; `f_ctrl` (depth 24) and `f_flush` (depth 30) are bounded checks only |
+| Code coverage, raw (9 configurations, 235 cases, all pass) | line 61/61 (100%), branch 377/380 (99.21%), toggle 4171/4788 (87.11%), all 4609/5229 (**88.14%**) |
+| Code coverage after the approved exclusions | 4609/4609 (**100%**) |
+| Exclusions | 620 points, 22 rows of `env/config/coverage_exclusions.csv`, **approved by the user on 2026-12-27** (Q-EXCL-1 in [decisions_and_gates.md](decisions_and_gates.md)). All 21 expressions are proven unreachable for 8-bit/depth 32, 8-bit/depth 64 and 12-bit/depth 16; a deliberately false assertion is refuted in each |
+| Fail-before check | `t_dvp_legacy_rate` fails on the original RTL in all 4 cases (depth 32 and 8, both clock modes) and passes on this RTL |
+| VLSIT rule check, lint | 0 errors and 17 warnings; Verilator lint 22 warnings, 4 of them in the generated CSR file and the rest in 000_Common |
+| Mutation campaign | **not complete**; state on 2026-12-28, 07:45: 70 of 72 mutants have a verdict, 67 are killed, 2 are equivalent, 1 survived and 2 (MF50, MF51) are open. The control build without a fault passes. M11 and M32 do not change the behaviour, proven by k-induction (M11 with legal APB transfers, tied clocks and 8-bit/depth 8). MF02 (a pixel lost during the padding is not reported) survived first; a new scenario in `t_dvp_short_blank` kills it. MF35 (a capture start during a flush is accepted) survived because no test wrote it; `t_dvp_flush_handshake` now has these writes, and the rerun of MF35 is open |
+
+Faults found in the test bench, not in the RTL, while this version was verified:
+
+- The first VSYNC was sent before the capture enable had crossed into a slow PCLK; the bench now waits (HDS OP-001).
+- The next VSYNC was sent during the padding of the previous frame, which merges two frame ends (HDS section 6.4); the bench now keeps the required blanking.
+- The frame comparison could continue in the wrong frame when two pixels were equal by chance; it now searches for any valid set of cuts.
+- The harness `f_flush` had an undriven condition, which gave a false counterexample.
+
+Limits: the raw coverage cannot reach 98% by adding tests, because the 620 points are proven unreachable. `t_dvp_counter_carry` preloads counters by force to reach their upper bits; every other test uses the pins only. The camera models are behavioural simulation models, not silicon, and the PULP model has a fixed 150 ns pixel clock, so its runs scale the bus clock. The raw results are not stored in `sim/final/`, which still holds v0.3 evidence; the commands below regenerate them.
+
+    python verification/env/scripts/dvp_regress.py --out OUT
+    python verification/env/scripts/dvp_formal.py --out OUT
+    python verification/env/scripts/dvp_camera.py fetch --cam-dir CAM
+    python verification/env/scripts/dvp_coverage.py --out OUT --cam-dir CAM
+    python verification/env/scripts/dvp_unreachable.py --out OUT2 --config 8,32 --config 8,64 --config 12,16
+    python verification/env/scripts/dvp_mutation.py --out OUT3
 
 ## 0.0 Status for HDS v0.4 (history)
 

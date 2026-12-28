@@ -492,7 +492,8 @@ Events are recorded whether or not they are enabled. A new event wins over a cle
 - Use `pad_en` together with `done`. Without padding the last words of a frame can stay below the watermark, and then `done` waits for the next frame or a stop.
 - If the DMA is so late that a second frame ends first, one `done` covers both. `end_count` still counts both.
 - A pixel that arrives during the padding of a frame belongs to the new frame, and the new frame is reported as damaged.
-- Frame ends closer together than the event synchronizer round trip (a few cycles of each clock) can merge. This needs a frame without lines and a VSYNC period of a few pixels, which no sensor produces in normal operation.
+- Two frame ends merge into one, and `end_count` counts one, when the second comes while the padding of the first is still written or within the event synchronizer round trip (a few cycles of each clock). This needs a VSYNC period shorter than one DMA batch of pixels, which no sensor produces in normal operation.
+- A capture that is stopped after a VSYNC but before the first pixel of that frame ends an empty frame: `err` and `no_data` are set. Software that stops in the vertical blanking ignores this `err`.
 - After a flush, `done` can be set as well as `stop`; ignore it, because the words were discarded. A flush of a FIFO that was already drained sets `stop` again.
 - If the sensor stops PCLK in continuous mode, nothing more can be detected and no event comes. Use a software timer to detect a dead sensor.
 
@@ -657,7 +658,8 @@ For a minimum two-cycle APB transfer, ideal read throughput is at most f_APB/2 w
     {
       "src": "BATCH_IDLE",
       "dst": "BATCH_IDLE",
-      "label": "level < WM, or stop"
+      "label": "level < WM, or stop",
+      "route_side": "right"
     },
     {
       "src": "BATCH_REQUESTED",
@@ -676,7 +678,27 @@ For a minimum two-cycle APB transfer, ideal read throughput is at most f_APB/2 w
     }
   ],
   "layout": {
-    "margin": 50
+    "margin": 80,
+    "fast_search": true,
+    "route_candidates": 14,
+    "positions": {
+      "BATCH_IDLE": [
+        1200,
+        800
+      ],
+      "BATCH_REQUESTED": [
+        1200,
+        200
+      ],
+      "BATCH_SERVICE": [
+        300,
+        1050
+      ],
+      "BATCH_WAIT_ACK": [
+        2100,
+        1050
+      ]
+    }
   },
   "reset": {
     "signal": "i_rst_n_apb",
@@ -2235,7 +2257,7 @@ In continuous mode, `m_dvp_capture` emits one `o_cont_frame_start` pulse in CLK-
 
 ### 10.8 FIFO software flush
 
-Software clears `dvp_ctrl.capture_en`, stops DMA FIFO_DATA reads, then writes one to `dvp_ctrl.fifo_flush`. A write that leaves capture enabled or sets capture enable in the same control write is ignored for the flush bit; APB still returns OKAY. A write to `dvp_ctrl` while a flush is pending changes neither the modes nor the request, and cannot start capture. `dvp_irq_en` can be written at any time.
+Software clears `dvp_ctrl.capture_en`, stops DMA FIFO_DATA reads, then writes one to `dvp_ctrl.fifo_flush`. A write that leaves capture enabled or sets capture enable in the same control write is ignored for the flush bit; APB still returns OKAY. A write that sets both bits while capture is disabled starts neither the capture nor a flush. A write to `dvp_ctrl` while a flush is pending changes neither the modes nor the request, and cannot start capture. `dvp_irq_en` can be written at any time.
 
 The read side discards one word per CLK-APB cycle while the request is set. It keeps doing so until the write side reports idle, so words that are still crossing from the write clock, and the zero pixels that complete the last word or batch, are discarded as well. When capture is off, the write side is idle and no word has been visible for seven consecutive cycles, hardware clears the request. The hardware load has priority over a software write to `dvp_ctrl` in the same cycle (DEC-034), and it stays active as long as the request is set, so the request cannot remain set. In continuous mode keep `i_clk_dvp` running until the request clears.
 
@@ -2341,7 +2363,7 @@ Use exact field names from the workbook. The following are generated CSR ports a
 |---|---|---|---|---|
 | dvp_version.major | i_dvp_version_major, input | Constant major version value | CLK-APB | Read-only identification |
 | dvp_version.minor | i_dvp_version_minor, input | Constant minor version value | CLK-APB | Read-only identification |
-| dvp_ctrl.capture_en | o_dvp_ctrl_capture_en, output | Capture-enable request; synchronize into CLK-DVP | CLK-APB to CLK-DVP | Reset-disabled control; writes that start capture while FIFO flush is pending are masked |
+| dvp_ctrl.capture_en | o_dvp_ctrl_capture_en, output | Capture-enable request; synchronize into CLK-DVP | CLK-APB to CLK-DVP | Reset-disabled control; writes that start capture while FIFO flush is pending, or that also set fifo_flush, are masked |
 | dvp_ctrl.fifo_flush | o_dvp_ctrl_fifo_flush, output | Flush request; cleared with i_hw_wdata_dvp_ctrl_fifo_flush=0 and i_hw_we_dvp_ctrl_fifo_flush when the FIFO is drained | CLK-APB | RWI pending indicator; set only with capture disabled; the hardware clear wins over a software write in the same cycle (DEC-034) |
 | dvp_ctrl.pack_en, pad_en, drop_en | o_dvp_ctrl_pack_en, o_dvp_ctrl_pad_en, o_dvp_ctrl_drop_en, outputs | FIFO write and read side | CLK-APB; quasi-static into CLK-WR (CDC-008) | Accepted under the same conditions as pclk_mode; an unsafe write keeps the old values |
 | dvp_irq_en.ovf, sof, done, err, rd_err, stop, data_rdy | o_dvp_irq_en_*, outputs | Masks of o_int_dvp, bit [n] masks dvp_fifo_sts [n] | CLK-APB | May change at any time |
@@ -2443,9 +2465,9 @@ A shortage of DMA bandwidth always loses pixels, because the sensor cannot be pa
 | Design | Gate equivalents | Against the reference |
 |---|---|---|
 | Reference, depth 8 | 6593 | - |
-| Version 0.5, depth 16 (this version not measured) | 4904 | -25.6 % |
+| This version, depth 16 | 5404 | -18.0 % |
 | This version, depth 32 (default) | 6913 | +4.9 % |
-| Version 0.5, depth 64 (this version not measured) | 9330 | +41.5 % |
+| This version, depth 64 | 9858 | +49.5 % |
 
 ## 14. RTL implementation contract
 

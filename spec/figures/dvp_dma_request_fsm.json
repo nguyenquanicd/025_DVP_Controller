@@ -68,7 +68,8 @@
     {
       "src": "BATCH_IDLE",
       "dst": "BATCH_IDLE",
-      "label": "level < WM, or stop"
+      "label": "level < WM, or stop",
+      "route_side": "right"
     },
     {
       "src": "BATCH_REQUESTED",
@@ -87,7 +88,27 @@
     }
   ],
   "layout": {
-    "margin": 50
+    "margin": 80,
+    "fast_search": true,
+    "route_candidates": 14,
+    "positions": {
+      "BATCH_IDLE": [
+        1200,
+        800
+      ],
+      "BATCH_REQUESTED": [
+        1200,
+        200
+      ],
+      "BATCH_SERVICE": [
+        300,
+        1050
+      ],
+      "BATCH_WAIT_ACK": [
+        2100,
+        1050
+      ]
+    }
   },
   "reset": {
     "signal": "i_rst_n_apb",
