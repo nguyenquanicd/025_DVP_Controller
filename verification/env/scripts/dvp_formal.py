@@ -9,7 +9,7 @@ import argparse, json, os, re, shutil, subprocess, sys, tempfile, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 VER = os.path.dirname(os.path.dirname(HERE))
-JOBS = [('f_apb_data', ['bmc', 'prove', 'cover']), ('f_dma_req', ['bmc', 'prove', 'cover']), ('f_ctrl', ['bmc', 'cover']), ('f_flush', ['bmc', 'cover']), ('f_csr', ['bmc', 'prove', 'cover'])]
+JOBS = [('f_apb_data', ['bmc', 'prove', 'cover']), ('f_dma_req', ['bmc', 'prove', 'cover']), ('f_ctrl', ['bmc', 'cover']), ('f_csr', ['bmc', 'prove', 'cover']), ('f_flush', ['cover', 'bmc'])]
 PATHS = [r'C:\Tools\oss-cad-suite\bin', r'C:\Tools\oss-cad-suite\lib', next((p for p in (r'C:\Users\PC\Tools\msys64\usr\bin', r'C:\msys64\usr\bin') if os.path.isdir(p)), r'C:\msys64\usr\bin')]
 
 
@@ -18,14 +18,21 @@ def run_job(formal_dir, name, task, work, log_path):
     env['PATH'] = os.pathsep.join(PATHS + [os.path.join(env.get('SystemRoot', r'C:\Windows'), 'System32')])
     t0 = time.time()
     # the bounded proof of f_flush needs about one hour; its .sby file sets a limit of 7200 s, after which sby reports TIMEOUT
-    p = subprocess.run([r'C:\Tools\oss-cad-suite\bin\sby.exe', '-f', '-d', os.path.join(work, '%s_%s' % (name, task)), name + '.sby', task],
-                       cwd=formal_dir, env=env, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=7800)
-    text = p.stdout + p.stderr
+    p = subprocess.Popen([r'C:\Tools\oss-cad-suite\bin\sby.exe', '-f', '-d', os.path.join(work, '%s_%s' % (name, task)), name + '.sby', task],
+                       cwd=formal_dir, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf-8', errors='replace')
+    timed_out = False
+    try:
+        text = p.communicate(timeout=7500)[0]
+    except subprocess.TimeoutExpired:
+        # stop this sby with its solver, so that the remaining tasks still run
+        timed_out = True
+        subprocess.run(['taskkill', '/F', '/T', '/PID', str(p.pid)], capture_output=True)
+        text = p.communicate()[0]
     # keep the tool log readable and independent of the temporary path
     text = text.replace(work, '<tmp>')
     open(log_path, 'w', encoding='utf-8').write(text)
     status = re.findall(r'DONE \((\w+),', text)
-    return {'harness': name, 'task': task, 'result': status[-1] if status else 'NO_RESULT',
+    return {'harness': name, 'task': task, 'result': 'TIMEOUT' if timed_out else status[-1] if status else 'NO_RESULT',
             'proof': 'successful proof by k-induction' in text, 'seconds': round(time.time() - t0, 1),
             'covers_reached': len(re.findall(r'reached cover statement', text)), 'covers_unreached': len(re.findall(r'unreached cover statement', text))}
 

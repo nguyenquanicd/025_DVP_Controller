@@ -2429,8 +2429,8 @@ A FIFO read must never pop while empty or before APB transfer completion. A FIFO
 | PERF-001 | Sustained sample capture | Continuous mode: one sample per selected PCLK edge when frame/HREF qualify. Gated mode: one sample per valid pulse if pixel spacing is >=4 APB cycles plus STA margin. | Each sensor profile | Simulation and STA/SDC bundled-data review | Mode-specific contract |
 | PERF-002 | Sustained APB drain | $R_{PIX} \le N_{PIX}f_{APB}/(C_{WORD}+C_{REQ}/WM)$, with $N_{PIX}$ pixels per word, $C_{WORD}$ APB cycles per word including the DMA write, and $C_{REQ}$ request latency per batch | Back-to-back APB reads | APB throughput simulation | CLK-APB target 600 MHz; bus contention pending |
 | PERF-003 | Maximum supported service stall | FIFO depth in pixels covers peak valid-pixel rate x maximum DMA stall, plus one batch and margin | Integrator-defined workload | Bounded-stall simulation and occupancy analysis | Size PARA_FIFO_DEPTH per formula below |
-| PPA-001 | Maximum frequency | CLK-APB 600 MHz; CLK-DVP 600 MHz in continuous mode (user targets, 2026-12-29) | Library and corner still to be selected | STA with `sdc/dvp_controller.sdc` | Not verified. Estimate without a library: longest CLK-APB path 75 FO4, hardest path to the APB outputs 66 FO4, see below |
-| PPA-002 | Area | At most 5 % above the design before the change (6593 gate equivalents at depth 8) with the default parameters | Generic gates, NAND2 = 1, no technology library | Yosys area report, table below | 6904 at depth 32 (+4.7 %). Depth 64 exceeds the limit (+49.4 %); accepted by the user on 2026-12-29 (DEC-049). Library synthesis open |
+| PPA-001 | Maximum frequency | CLK-APB 600 MHz; CLK-DVP 600 MHz in continuous mode (user targets, 2026-12-29) | Library and corner still to be selected | STA with `sdc/dvp_controller.sdc` | Not verified. Estimate without a library: longest CLK-APB path 70 FO4, hardest path to the APB outputs 49 FO4, see below |
+| PPA-002 | Area | At most 5.5 % above (5 % before DEC-050) the design before the change (6593 gate equivalents at depth 8) with the default parameters | Generic gates, NAND2 = 1, no technology library | Yosys area report, table below | 6935 at depth 32 (+5.2 %). Depth 64 exceeds the limit; accepted by the user on 2026-12-29 (DEC-049). Library synthesis open |
 | PPA-003 | Dynamic/leakage power | Measure at selected frame rate and switching activity | Named modes/corner | Power analysis | No target supplied |
 | PERF-004 | APB FIFO read latency | Minimum two APB cycles when data is available, plus implemented waits | No interconnect wait | APB simulation | Defined by APB endpoint implementation |
 
@@ -2466,16 +2466,16 @@ A shortage of DMA bandwidth always loses pixels, because the sensor cannot be pa
 - The DMA must take one 8-bit packed word (four pixels) every two APB cycles. In simulation with PCLK at 600 MHz nothing is lost at two cycles per word, and almost everything is lost at three. At 450 MHz three cycles are enough, at 300 MHz six, at 150 MHz eight.
 - Gated mode cannot run at this ratio; its pixel rate stays below 150 MHz.
 
-The timing at 600 MHz is an estimate, because no cell library is selected. With 40 % of the period used outside the IP, the path from the synchronized write pointer to `o_prdata` and `o_pready` needs a process with an FO4 delay of about 14 ps in the slow corner; the longest internal path needs about 21 ps. The numbers and the method are in the [timing review](../cdc/CDC_TIMING_REVIEW_2026-12-29.md).
+The timing at 600 MHz is an estimate, because no cell library is selected. With 40 % of the period used outside the IP, the hardest path to `o_pready` needs a process with an FO4 delay of about 18 ps in the slow corner; the longest internal path needs about 22 ps. The numbers and the method are in the [timing review](../cdc/CDC_TIMING_REVIEW_2026-12-29.md).
 
-**Area.** Generic gate equivalents (NAND2 = 1) from Yosys, 8-bit build, without a technology library. The reference is the design before this change with its default depth of 8. The interrupt events and the frame status added 485 gate equivalents to version 0.5; the default depth has 19 gate equivalents left below the limit of 6923.
+**Area.** Generic gate equivalents (NAND2 = 1) from Yosys, 8-bit build, without a technology library. The reference is the design before this change with its default depth of 8. The interrupt events and the frame status added 485 gate equivalents to version 0.5; the default depth has 20 gate equivalents left below the limit of 6955.
 
 | Design | Gate equivalents | Against the reference |
 |---|---|---|
 | Reference, depth 8 | 6593 | - |
-| This version, depth 16 | 5391 | -18.2 % |
-| This version, depth 32 (default) | 6904 | +4.7 % |
-| This version, depth 64 | 9852 | +49.4 % |
+| This version, depth 16 | 5410 | -17.9 % |
+| This version, depth 32 (default) | 6935 | +5.2 % |
+| This version, depth 64 | 9898 | +50.1 % |
 
 ## 14. RTL implementation contract
 
@@ -2758,7 +2758,8 @@ Record assumptions, dependencies, and unresolved decisions below. Every TBD else
 | DEC-046 | Decision | The field names are `sof`, `done`, `err`, `rd_err`, `stop` instead of the longer names of the plan. | The generated port names must stay within 30 characters (rule NAM-07). | Changed during implementation, 2026-12-26; open to user review. |
 | DEC-047 | Decision | A `dvp_ctrl` write that clears `capture_en` always stops capture, also when it sets `fifo_flush`. The flush bit of that write is ignored. | Before this decision the whole write was ignored and capture kept running. Flushing still needs a second write, because the flush needs capture to be off. | User approval of the RTL change, 2026-12-28. |
 | DEC-048 | Decision | The target frequency of CLK-APB and CLK-DVP is 600 MHz. | Continuous mode only for PCLK; gated mode stays below a quarter of CLK-APB (DEC-021). The timing is not verified, because no library is selected. | User decision, 2026-12-29. |
-| DEC-049 | Decision | `PARA_FIFO_DEPTH` = 64 is an accepted configuration although its area is 49.4 % above the reference. | The 5 % limit applies to the default depth of 32. | User decision, 2026-12-29. |
+| DEC-049 | Decision | `PARA_FIFO_DEPTH` = 64 is an accepted configuration although its area is about 50 % above the reference. | The area limit applies to the default depth of 32. | User decision, 2026-12-29. |
+| DEC-050 | Decision | The empty FIFO is detected by comparing the two Gray pointers instead of the occupancy, and the area limit of the default depth is raised from 5 % to 5.5 %. | Shortens the path to `o_prdata` and `o_pready` for the 600 MHz target. The behaviour does not change: both versions of `m_dvp_fifo_rd` are proven equal for all 12 combinations of depth and sample width, with `pack_en` changing only in the FIFO reset. | User approval, 2026-12-29. |
 
 ## 21. Glossary
 

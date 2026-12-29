@@ -109,6 +109,8 @@ MUTANTS = [
     ('MF50', 'last frame not ended by a stop', 'a frame ends only at the next frame start', [(WR, "assign w_frame_close = reg_in_frame & (i_frame_start | i_stopped);", "assign w_frame_close = reg_in_frame & i_frame_start;")], [], 'f_d8'),
     ('MF51', 'data ready ignores the watermark', 'the data-ready level is set with one word', [(DMA, "assign o_data_rdy = ~w_stop &", "assign o_data_rdy = (i_occupancy != 7'd0) | ~w_stop &")], ['f_dma_req'], 'f_d8'),
     ('MF52', 'capture stop lost', 'a write that clears capture_en with fifo_flush set does not stop the capture (the RTL before 2026-12-28)', [(SVC, "assign w_mask_capture_wr = w_csr_ctrl_wr & ~w_capture_en & (w_flush_req | i_pwdata[2]);", "assign w_mask_capture_wr = w_csr_ctrl_wr & (w_flush_req | i_pwdata[2]);")], ['f_ctrl']),
+    ('MF53', 'empty ignores the lane bits', 'without packing, up to three pixels are not seen by the reader', [(RD, "(i_pack_en | (i_wgray_sync[LPARA_LANE_W-1:0] == reg_rgray[LPARA_LANE_W-1:0]))", "1'b1")], [], 'f_d8'),
+    ('MF54', 'empty compares the lane bits of a packed word', 'a packed word is readable before its last pixel arrived', [(RD, "(i_pack_en | (i_wgray_sync[LPARA_LANE_W-1:0] == reg_rgray[LPARA_LANE_W-1:0]))", "(i_wgray_sync[LPARA_LANE_W-1:0] == reg_rgray[LPARA_LANE_W-1:0])")], [], 'f_d8'),
 ]
 # base-configuration tests, seed 1; order puts the cheapest discriminating tests first
 TESTS = [('t_dvp_endpoint_errors', []), ('t_dvp_apb_protocol', []), ('t_dvp_timeout_boundary', []), ('t_dvp_overflow', []), ('t_dvp_dma_rearm', []),

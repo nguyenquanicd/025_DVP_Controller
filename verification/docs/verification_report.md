@@ -2,11 +2,25 @@
 
 Block `m_dvp_controller` (HDS v0.3, CSR v1.1, APB4 Issue D). Verilator 5.053, plain SystemVerilog, 2026-11-24. Evidence: `../sim/final/` (one retained result set; `manifest.sha256` lists the hash of every source and output). AI-generated candidate (R-117): this report states measured results only (R-100). **It is not a closure and not a sign-off.**
 
-## 0. Status for HDS v0.6 (2026-12-29, read first)
+## 0. Status for HDS v0.6 (2026-12-30, read first)
+
+**Verification of the latest RTL change (HDS DEC-050) is not finished.** `m_dvp_fifo_rd.sv` now detects the empty FIFO from the two Gray pointers. State on 2026-12-30:
+
+| Item | Result on the RTL with DEC-050 |
+|---|---|
+| Equivalence with the previous `m_dvp_fifo_rd.sv` | Proven by k-induction for all 12 combinations of depth (8, 16, 32, 64) and sample width (8, 10, 12), assuming that `pack_en` changes only in the FIFO reset |
+| Regression | **273 of 273 cases pass**; checker qualification, parameter legality and scope review pass |
+| Third-party camera models | **16 of 16 cases pass** |
+| Mutants of the FIFO read side | 12 of 12 killed, including the new MF53 and MF54; the control build passes. The other mutants were not run again |
+| VLSIT rule check, lint | 0 errors and 17 warnings; 22 lint warnings, as before |
+| Code coverage | **Still running**: 6 of the 9 configurations are done and pass; no coverage figure yet |
+| Formal (13 tasks) and the proofs of the exclusions | **Not run yet** on this RTL |
+
+The table below holds the results of the RTL before DEC-050.
 
 This is the RTL in the repository: one shared FIFO, packing, padding, frame drop, one combined interrupt and a status per frame. Every later section describes an older version. This is not a closure and not a sign-off: gate G5 is not requested.
 
-| Item | Result on the v0.6 RTL |
+| Item | Result on the v0.6 RTL before DEC-050 |
 |---|---|
 | Regression | **273 of 273 cases pass** on 2026-12-29 in one full run on the RTL with the DEC-047 fix. Checker qualification, parameter legality and scope review pass |
 | Third-party camera models | **16 of 16 cases pass**: PULP `cam_vip` 9 (7 on the rising edge, 2 on the falling edge), Elphel 12-bit sensor model 5, 10-bit 2 |

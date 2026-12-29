@@ -4,13 +4,15 @@
 
 This review works without a cell library, a timing tool or a CDC tool, because none is available. The crossing list comes from the Yosys netlist (8 bits, depth 32, rising edge). The delays are estimates. It is not a sign-off.
 
+Update 2026-12-30: the delays are those of the RTL with DEC-050 (empty FIFO detected from the Gray pointers). Before that change the APB outputs needed 66 FO4 and the longest path 75 FO4 at depth 32.
+
 ## 1. Result
 
 | Topic | Result |
 |---|---|
 | Crossings | Every crossing of the netlist belongs to an entry of HDS 7.2. One group was not described there: paths blocked by a mode bit that does not change (now CDC-011) |
 | Clock multiplexer | No functional fault found. It needs the two generated clocks of `sdc/dvp_controller.sdc` |
-| 600 MHz on CLK-APB | At risk. The longest path is 75 FO4 at depth 32 and 81 FO4 at depth 64 |
+| 600 MHz on CLK-APB | At risk. The longest path is 70 FO4 at depth 32 and 73 FO4 at depth 64 |
 | Falling-edge profile (PB-07) | Not the limiting path. The half-cycle path is 28 FO4 at 8 bits and depth 32, and 31 FO4 at 12 bits and depth 64 |
 | 600 MHz on PCLK | Continuous mode only. Gated mode is limited to 150 MHz minus margin by REQ-PERF-001 |
 | DFT | Open. The write clock and the local resets cannot be controlled in scan (section 5) |
@@ -21,15 +23,15 @@ FO4 is the delay of an inverter that drives four copies of itself. Each gate del
 
 | Path | Depth 32, 8 bits | Depth 64 | Available time | FO4 the process must reach (depth 32) |
 |---|---|---|---|---|
-| CLK-APB to CLK-APB: synchronized write pointer to read pointer | 75.3 | 81.3 | 1.57 ns | 20.8 ps |
-| CLK-APB to `o_prdata`, `o_pready` | 66.2 | 69.5 | 0.90 ns with 40 % outside the IP | 13.6 ps |
-| APB inputs to CLK-APB | 36.9 | 39.6 | 0.90 ns with 40 % outside the IP | 24.4 ps |
+| CLK-APB to CLK-APB: synchronized write pointer to the DMA request state | 69.6 | 72.9 | 1.57 ns | 22.5 ps |
+| CLK-APB to `o_prdata`, `o_pready` | 49.4 | 52.5 | 0.90 ns with 40 % outside the IP | 18.2 ps |
+| APB inputs to CLK-APB | 32.2 | 30.9 | 0.90 ns with 40 % outside the IP | 28.0 ps |
 | Write clock to write clock | 45.5 | 49.3 | 1.57 ns | 34.4 ps |
 | Falling-edge capture to the write clock (PB-07) | 27.6 | 30.5 | 0.65 ns: half a period, minus 0.10 ns uncertainty and 5 % duty-cycle error | 23.6 ps |
 
 The available time is one period minus 6 % uncertainty. The depth 64 column holds the worse of the two builds (8 bits rising edge, 12 bits falling edge).
 
-The path to the APB outputs is the hardest one. It starts at the synchronized write pointer, converts it to binary, subtracts, detects the empty FIFO and gates `o_prdata`.
+The path to the APB outputs is still the hardest one. It now starts at the timeout setting and ends at `o_pready`, through the comparison of the timeout counter.
 
 ## 3. Pixel loss at 600 MHz
 
@@ -72,7 +74,7 @@ No scan input exists. Two points reduce the scan coverage and need a decision:
 1. The write clock depends on `reg_mode`, a scan flop. During shift the clock of 309 flops (56 % of 551) would switch between the two pins.
 2. The outputs of the three reset synchronizers and `reg_fifo_rst_n` are scan flops that drive asynchronous resets, so shifting would reset the chains.
 
-Recommendation: an input `i_scan_mode` that selects CLK-APB for the write side and `i_rst_n_sys` for the local resets. Expected cost: about 12 gate equivalents of the 19 left at depth 32 (estimate, not synthesized). It changes the interface, so it needs approval. Without it the SoC DFT flow must insert the same logic. With the falling-edge profile the 22 flops on the falling edge need their own chain segment or a lock-up cell.
+Recommendation: an input `i_scan_mode` that selects CLK-APB for the write side and `i_rst_n_sys` for the local resets. Expected cost: about 12 gate equivalents of the 20 left at depth 32 (estimate, not synthesized). It changes the interface, so it needs approval. Without it the SoC DFT flow must insert the same logic. With the falling-edge profile the 22 flops on the falling edge need their own chain segment or a lock-up cell.
 
 ## 6. Constraints
 

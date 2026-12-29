@@ -82,7 +82,9 @@ module m_dvp_fifo_rd #(
   // Occupancy in pixels and in FIFO_DATA words; an incomplete packed word is not visible.
   assign w_occ_pixel = w_wbin_sync - reg_rbin;
   assign o_occupancy = 7'(i_pack_en ? (w_occ_pixel >> LPARA_LANE_W) : w_occ_pixel);
-  assign w_no_word = (o_occupancy == 7'd0);
+  // No word is visible when the Gray pointers match; with packing only the word bits count.
+  assign w_no_word = (i_wgray_sync[LPARA_PTR_W-1:LPARA_LANE_W] == reg_rgray[LPARA_PTR_W-1:LPARA_LANE_W]) &
+                     (i_pack_en | (i_wgray_sync[LPARA_LANE_W-1:0] == reg_rgray[LPARA_LANE_W-1:0]));
 
   // A pending flush shows an empty and full FIFO, so neither side of the bus uses it.
   assign o_empty = i_flush_req | w_no_word;
@@ -91,14 +93,10 @@ module m_dvp_fifo_rd #(
   // A flush reads one word per cycle and discards it, so the Gray pointer still changes one bit.
   assign w_pop = ~w_no_word & (i_flush_req | i_rd_en);
 
-  // Next read pointer: a packed word holds LPARA_LANE_NUM pixels.
-  always_comb begin : p_com_rbin_nxt
-    w_rbin_nxt = reg_rbin;
-    if (w_pop)
-      w_rbin_nxt = reg_rbin + (i_pack_en ? LPARA_LANE_NUM[LPARA_PTR_W-1:0] : LPARA_PTR_W'(1));
-  end
+  // Advanced read pointer: a packed word holds LPARA_LANE_NUM pixels.
+  assign w_rbin_nxt = reg_rbin + (i_pack_en ? LPARA_LANE_NUM[LPARA_PTR_W-1:0] : LPARA_PTR_W'(1));
 
-  // Gray code of the next pointer. With packing it counts words and the lane bits stay 0.
+  // Gray code of the advanced pointer. With packing it counts words and the lane bits stay 0.
   always_comb begin : p_com_rgray_nxt
     w_rgray_nxt = w_rbin_nxt ^ (w_rbin_nxt >> 1);
     if (i_pack_en)
@@ -154,7 +152,7 @@ module m_dvp_fifo_rd #(
     if (!i_rst_n_fifo) begin
       reg_rbin  <= '0;
       reg_rgray <= '0;
-    end else begin
+    end else if (w_pop) begin
       reg_rbin  <= w_rbin_nxt;
       reg_rgray <= w_rgray_nxt;
     end
