@@ -136,7 +136,7 @@ One pixel FIFO serves both PCLK modes. Packing is done on the read side. Three i
 | PB-04 | Fixed, by CSR bit | `pad_en`: a frame is completed with zero pixels to a whole DMA batch (`rtl/m_dvp_fifo_wr.sv`); needs enough blanking (REQ-IF-008) |
 | PB-05 | Fixed, by CSR bit | `drop_en`: the rest of a damaged frame is dropped and capture restarts at the next VSYNC; overflow interrupt |
 | PB-06 | Fixed | A flush withdraws the request and ends the batch |
-| PB-07 | Open | Needs static timing analysis with the real PCLK |
+| PB-07 | Estimated | At 600 MHz the half-cycle path needs 28 to 31 FO4 in about 0.65 ns and is not the limiting path ([review](../cdc/CDC_TIMING_REVIEW_2026-12-29.md)); STA with a library is still needed |
 | PB-08 | Fixed | The full status comes from the synchronized read side |
 
 Gate count (generic gates): 6428 at the default depth 32, 2.5 % below the original 6593 at depth 8. Depth 64 costs 9330 (+41.5 %).

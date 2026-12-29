@@ -513,8 +513,8 @@ DMA notification continues to use o_dma_req. Register fields are defined in the 
 
 | Clock ID | Source | Edge | Frequency | Relationship | Reset | Notes |
 |---|---|---|---|---|---|---|
-| CLK-APB | i_clk_apb, SoC supplied | Rising | Numeric limits set by SoC STA/SDC; gated mode VSYNC pulse >=4 periods | Asynchronous to CLK-DVP | i_rst_n_sys; local synchronous release | CSR, APB, gated-mode bridge, FIFO read side and DMA handshake; FIFO write side in gated mode |
-| CLK-DVP | i_clk_dvp, camera supplied | PARA_DVP_SAMPLE_EDGE selects rising or falling | Numeric limits set by sensor mode and SoC STA/SDC | Asynchronous to CLK-APB; may stop in gated mode | i_rst_n_sys; local synchronous release when PCLK edges occur | FIFO write side in continuous mode; sample register and toggle source in gated mode |
+| CLK-APB | i_clk_apb, SoC supplied | Rising | Target 600 MHz (DEC-048); gated mode VSYNC pulse >=4 periods | Asynchronous to CLK-DVP | i_rst_n_sys; local synchronous release | CSR, APB, gated-mode bridge, FIFO read side and DMA handshake; FIFO write side in gated mode |
+| CLK-DVP | i_clk_dvp, camera supplied | PARA_DVP_SAMPLE_EDGE selects rising or falling | Target 600 MHz in continuous mode (DEC-048); in gated mode at most a quarter of CLK-APB minus margin, below 150 MHz | Asynchronous to CLK-APB; may stop in gated mode | i_rst_n_sys; local synchronous release when PCLK edges occur | FIFO write side in continuous mode; sample register and toggle source in gated mode |
 
 The FIFO write clock is an internal clock, CLK-WR, at the output of `VLSIT_CELL_CKMUX2`: `i_clk_dvp` in continuous mode and `i_clk_apb` in gated mode. The select is a register that changes only in the middle of an eight-cycle FIFO reset, so a glitch of the multiplexer cannot reach a flop that is out of reset, and the write-side reset is released by two flops on the new clock.
 
@@ -534,6 +534,7 @@ The system DMA requester and i_dma_ack are synchronous to CLK-APB by design deci
 | CDC-008 | CLK-APB to CLK-WR | `pack_en` and the clock select (registered copies), `pad_en`, `drop_en`, `dvp_wmark.level` | Quasi-static: no synchronizer. The first two change only in FIFO reset; `pad_en` and `drop_en` only while the FIFO is drained; the watermark is held by the software rule of Section 10.9 | Constrain as quasi-static paths, not as unchecked false paths; review with the software sequence |
 | CDC-009 | CLK-WR and CLK-DVP to CLK-APB | Writer-idle level and continuous-mode frame-active level | `m_vlsit_afifo_cell_sync` two-flop synchronizers | Levels only; the drained indication waits seven more cycles |
 | CDC-010 | CLK-APB to CLK-DVP | Capture enable and mode levels to `m_dvp_capture` | Two-flop synchronizers in `m_dvp_capture` | Capture is enabled only after the FIFO left its reset |
+| CDC-011 | Unselected pixel path to CLK-WR | Pixel enable, data, frame start and stopped level of the path that `reg_mode` does not select | Blocked by the stable select and by the mode of the source | Check that the mapped selection cannot glitch while its select is stable, then waive ([review](../cdc/CDC_TIMING_REVIEW_2026-12-29.md)) |
 
 ### 7.3 Reset domains and sequencing
 
@@ -787,7 +788,7 @@ The request logic compares the FIFO occupancy with the watermark and separately 
 
 The waveform plan below is user-confirmed. Each planned figure is rendered as SVG from the adjacent WaveJSON source; see the table and figures below.
 
-The user confirmed the original 15-waveform plan on 2026-11-21, added two mode-specific captures on 2026-11-22, and approved the safe mode-switch view with the RTL plan. The original set contains 9 operation/error/corner cases, 6 width/edge profile views, 2 runtime-mode dataflow views, and 1 safe mode-reconfiguration view; version 0.3 added frame-count and flush waveforms. Version 0.5 redraws WF-019, WF-020 and WF-022 and renames the FIFO signals in WF-016 to WF-018 for the shared FIFO; these figures are derived from the RTL and are not yet confirmed by the user. Each figure has adjacent WaveJSON source and a rendered SVG. These cycle-level diagrams do not replace exact sensor-mode setup/hold values or SDC input delays.
+The user confirmed the original 15-waveform plan on 2026-11-21, added two mode-specific captures on 2026-11-22, and approved the safe mode-switch view with the RTL plan. The original set contains 9 operation/error/corner cases, 6 width/edge profile views, 2 runtime-mode dataflow views, and 1 safe mode-reconfiguration view; version 0.3 added frame-count and flush waveforms. Version 0.5 redraws WF-019, WF-020 and WF-022 and renames the FIFO signals in WF-016 to WF-018 for the shared FIFO; these figures are derived from the RTL. The user confirmed WF-019, WF-020, WF-022 and WF-023 on 2026-12-29; the redrawn WF-005 still waits for confirmation. Each figure has adjacent WaveJSON source and a rendered SVG. These cycle-level diagrams do not replace exact sensor-mode setup/hold values or SDC input delays.
 
 | Waveform ID | Function / operation | Scenario (success / error / corner) | Signals shown | Figure | Confirmed by user |
 |---|---|---|---|---|---|
@@ -809,11 +810,11 @@ The user confirmed the original 15-waveform plan on 2026-11-21, added two mode-s
 | WF-016 | OP-002 continuous-mode capture | Continuous PCLK, VSYNC frame start, selected-edge/HREF sample, FIFO write/read | PCLK, VSYNC, HREF, data, capture enable, FIFO write/full/level, APB read | [SVG](figures/waveforms/wf016_continuous_mode_afifo.svg) | 2026-11-22; signal names changed 2026-12-26 |
 | WF-017 | OP-002 gated-mode capture | VSYNC 2-FF in APB, gated PCLK sample register/toggle, 2-FF toggle sync, both-edge write to the FIFO; four APB cycles per pixel | CLK-APB, VSYNC/raw and sync stages, PCLK, HREF, data register, valid toggle/sync/edge, FIFO write/level | [SVG](figures/waveforms/wf017_gated_mode_toggle_ratio.svg) | 2026-11-22; signal names changed 2026-12-26 |
 | WF-018 | OP-001 safe mode change | Mode write is masked until capture is off, the write side is idle and the FIFO is drained; the FIFO then restarts | `CAPTURE_EN`, writer idle, drained level, APB write/response, mode mask and mode readback | [SVG](figures/waveforms/wf018_pclk_mode_safe_switch.svg) | Designer approved DEC-028, 2026-11-22; signal names changed 2026-12-26 |
-| WF-019 | OP-008 flush by reading | Three words are discarded, one per cycle; the request clears after seven idle cycles | APB clock, flush CSR, writer idle, words in the FIFO, settling count, done | [SVG](figures/waveforms/wf019_flush_by_reading.svg) | Not yet confirmed; derived from the RTL 2026-12-26 (DEC-039) |
-| WF-020 | OP-008 read during a flush | A FIFO_DATA read during the flush gets an error with timeout zero and pops nothing; the frame count is kept | APB clock, flush CSR, words in the FIFO, APB read and response, frame count | [SVG](figures/waveforms/wf020_read_during_flush.svg) | Not yet confirmed; derived from the RTL 2026-12-26 (DEC-039) |
+| WF-019 | OP-008 flush by reading | Three words are discarded, one per cycle; the request clears after seven idle cycles | APB clock, flush CSR, writer idle, words in the FIFO, settling count, done | [SVG](figures/waveforms/wf019_flush_by_reading.svg) | Confirmed by the user 2026-12-29; derived from the RTL 2026-12-26 (DEC-039) |
+| WF-020 | OP-008 read during a flush | A FIFO_DATA read during the flush gets an error with timeout zero and pops nothing; the frame count is kept | APB clock, flush CSR, words in the FIFO, APB read and response, frame count | [SVG](figures/waveforms/wf020_read_during_flush.svg) | Confirmed by the user 2026-12-29; derived from the RTL 2026-12-26 (DEC-039) |
 | WF-021 | OP-007 accepted frame count | Continuous event CDC and gated APB VSYNC edge each increment count once; disabled edge is ignored | PCLK frame pulse, event-sync pulse, gated VSYNC edge, frame count, capture enable, PCLK mode | [SVG](figures/waveforms/wf021_frame_counter.svg) | DEC-031, 2026-11-22 |
-| WF-022 | OP-009 frame padding | The last batch of a frame is completed with zero pixels at VSYNC and then requested | Write clock, frame start, pad state, write enable and data, write position, FIFO level, DMA request, interrupt | [SVG](figures/waveforms/wf022_frame_padding.svg) | Not yet confirmed; derived from the RTL 2026-12-26 (DEC-037) |
-| WF-023 | OP-010 frame result | A frame with lost pixels ends at VSYNC, `err` and the frame status follow, and `done` comes after the last word was read | Frame start, padding, frame end, level, FIFO_DATA read, events, history, interrupt | [SVG](figures/waveforms/wf023_frame_result.svg) | Not yet confirmed; derived from the RTL 2026-12-26 (DEC-044, DEC-045) |
+| WF-022 | OP-009 frame padding | The last batch of a frame is completed with zero pixels at VSYNC and then requested | Write clock, frame start, pad state, write enable and data, write position, FIFO level, DMA request, interrupt | [SVG](figures/waveforms/wf022_frame_padding.svg) | Confirmed by the user 2026-12-29; derived from the RTL 2026-12-26 (DEC-037) |
+| WF-023 | OP-010 frame result | A frame with lost pixels ends at VSYNC, `err` and the frame status follow, and `done` comes after the last word was read | Frame start, padding, frame end, level, FIFO_DATA read, events, history, interrupt | [SVG](figures/waveforms/wf023_frame_result.svg) | Confirmed by the user 2026-12-29; derived from the RTL 2026-12-26 (DEC-044, DEC-045) |
 
 #### Waveform figures and machine-readable sources
 
@@ -2426,10 +2427,10 @@ A FIFO read must never pop while empty or before APB transfer completion. A FIFO
 | Metric ID | Metric | Target / formula | Conditions | Verification / measurement | Status |
 |---|---|---|---|---|---|
 | PERF-001 | Sustained sample capture | Continuous mode: one sample per selected PCLK edge when frame/HREF qualify. Gated mode: one sample per valid pulse if pixel spacing is >=4 APB cycles plus STA margin. | Each sensor profile | Simulation and STA/SDC bundled-data review | Mode-specific contract |
-| PERF-002 | Sustained APB drain | $R_{PIX} \le N_{PIX}f_{APB}/(C_{WORD}+C_{REQ}/WM)$, with $N_{PIX}$ pixels per word, $C_{WORD}$ APB cycles per word including the DMA write, and $C_{REQ}$ request latency per batch | Back-to-back APB reads | APB throughput simulation | APB frequency and contention pending |
+| PERF-002 | Sustained APB drain | $R_{PIX} \le N_{PIX}f_{APB}/(C_{WORD}+C_{REQ}/WM)$, with $N_{PIX}$ pixels per word, $C_{WORD}$ APB cycles per word including the DMA write, and $C_{REQ}$ request latency per batch | Back-to-back APB reads | APB throughput simulation | CLK-APB target 600 MHz; bus contention pending |
 | PERF-003 | Maximum supported service stall | FIFO depth in pixels covers peak valid-pixel rate x maximum DMA stall, plus one batch and margin | Integrator-defined workload | Bounded-stall simulation and occupancy analysis | Size PARA_FIFO_DEPTH per formula below |
-| PPA-001 | Maximum frequency | Sensor PCLK/APB limits from approved workload and timing | Named library/PVT | STA with approved SDC | Platform and limits pending |
-| PPA-002 | Area | At most 5 % above the design before the change (6593 gate equivalents at depth 8) with the default parameters | Generic gates, NAND2 = 1, no technology library | Yosys area report, table below | 6913 at depth 32 (+4.9 %); library synthesis open |
+| PPA-001 | Maximum frequency | CLK-APB 600 MHz; CLK-DVP 600 MHz in continuous mode (user targets, 2026-12-29) | Library and corner still to be selected | STA with `sdc/dvp_controller.sdc` | Not verified. Estimate without a library: longest CLK-APB path 75 FO4, hardest path to the APB outputs 66 FO4, see below |
+| PPA-002 | Area | At most 5 % above the design before the change (6593 gate equivalents at depth 8) with the default parameters | Generic gates, NAND2 = 1, no technology library | Yosys area report, table below | 6904 at depth 32 (+4.7 %). Depth 64 exceeds the limit (+49.4 %); accepted by the user on 2026-12-29 (DEC-049). Library synthesis open |
 | PPA-003 | Dynamic/leakage power | Measure at selected frame rate and switching activity | Named modes/corner | Power analysis | No target supplied |
 | PERF-004 | APB FIFO read latency | Minimum two APB cycles when data is available, plus implemented waits | No interconnect wait | APB simulation | Defined by APB endpoint implementation |
 
@@ -2459,6 +2460,13 @@ The two conditions pull the watermark in opposite directions. If no watermark me
 The effect of a stall depends on the moment it falls in: the 30 MHz stall rows lose pixels and the 40 MHz rows do not. Do not read a 0 in a stall row as a guarantee; use the two conditions above.
 
 A shortage of DMA bandwidth always loses pixels, because the sensor cannot be paused. Gated mode additionally requires $T_{PIX,min}\ge4T_{APB}+T_{margin}$ regardless of average frame rate.
+
+**600 MHz on both clocks.** Two limits follow from the ratio 1:1.
+
+- The DMA must take one 8-bit packed word (four pixels) every two APB cycles. In simulation with PCLK at 600 MHz nothing is lost at two cycles per word, and almost everything is lost at three. At 450 MHz three cycles are enough, at 300 MHz six, at 150 MHz eight.
+- Gated mode cannot run at this ratio; its pixel rate stays below 150 MHz.
+
+The timing at 600 MHz is an estimate, because no cell library is selected. With 40 % of the period used outside the IP, the path from the synchronized write pointer to `o_prdata` and `o_pready` needs a process with an FO4 delay of about 14 ps in the slow corner; the longest internal path needs about 21 ps. The numbers and the method are in the [timing review](../cdc/CDC_TIMING_REVIEW_2026-12-29.md).
 
 **Area.** Generic gate equivalents (NAND2 = 1) from Yosys, 8-bit build, without a technology library. The reference is the design before this change with its default depth of 8. The interrupt events and the frame status added 485 gate equivalents to version 0.5; the default depth has 19 gate equivalents left below the limit of 6923.
 
@@ -2601,14 +2609,14 @@ Use a sensor-side DVP driver, APB4 requester, DMA REQ/ACK driver and independent
 
 ### 17.1 Timing constraints and budgets
 
-Numeric timing constraints are not sign-off ready without sensor mode, clock ranges, library and SoC timing budget. Constrain both clocks, sensor input min/max timing, APB interface delays and the asynchronous relationship. Do not false-path the whole FIFO/data path; constrain only intended synchronizer crossings and retain CDC analysis.
+`sdc/dvp_controller.sdc` is the constraint template for the 600 MHz targets. Its uncertainty and I/O shares are assumptions, and it has not been run in a timing tool. The constraints are not sign-off ready without sensor mode, library and SoC timing budget. Constrain both clocks, sensor input min/max timing, APB interface delays and the asynchronous relationship. Do not false-path the whole FIFO/data path; constrain only intended synchronizer crossings and retain CDC analysis.
 
 #### 17.1.1 Clock and analysis scenarios
 
 | Clock ID | Port / source | Type / master | Period / waveform | Latency / uncertainty | Mode | Constraint source |
 |---|---|---|---|---|---|---|
-| CLK-APB | i_clk_apb | Primary SoC clock | TBD from SoC | TBD | APB active | SoC SDC |
-| CLK-DVP | i_clk_dvp | Sensor source-synchronous clock | Sensor period/duty TBD | Sensor/board uncertainty TBD | Approved camera mode | Sensor timing and SoC SDC |
+| CLK-APB | i_clk_apb | Primary SoC clock | 1.667 ns | 6 % assumed | APB active | SoC SDC |
+| CLK-DVP | i_clk_dvp | Sensor source-synchronous clock | 1.667 ns in continuous mode; duty cycle from the sensor | Sensor/board uncertainty TBD | Approved camera mode | Sensor timing and SoC SDC |
 | CLK-WR | Output of `u_dont_touch_clk_wr_mux` | Generated: CLK-DVP when the select is 0, CLK-APB when it is 1 | As the selected source | Clock-tree latency of the multiplexer; both source branches need balancing against their capture flops | Two exclusive clocks on one pin | SoC SDC: two generated clocks, logically exclusive |
 
 #### 17.1.2 Interface timing budgets
@@ -2624,8 +2632,8 @@ Numeric timing constraints are not sign-off ready without sensor mode, clock ran
 
 | Exception | Type / path | Rationale | Status |
 |---|---|---|---|
-| EXC-001 | Asynchronous CLK-DVP to CLK-APB relationship | Independent clocks; crossing only through FIFO and approved synchronizers | Exact SDC endpoints/commands require SoC STA review |
-| EXC-002 | Gray-pointer paths to first synchronizer stages, in both directions | Preserve Gray-code CDC; constrain skew/max delay per STA methodology | Endpoints and values TBD |
+| EXC-001 | Asynchronous CLK-DVP to CLK-APB relationship | Independent clocks; crossing only through FIFO and approved synchronizers | Maximum delay of one period between the clocks in `sdc/dvp_controller.sdc`; SoC STA review required |
+| EXC-002 | Gray-pointer paths to first synchronizer stages, in both directions | Preserve Gray-code CDC; constrain skew/max delay per STA methodology | Covered by the same maximum delay |
 | EXC-003 | Bundled gated-pixel payload from the PCLK holding register to the FIFO memory input | Do not false-path this bus; constrain maximum delay so the payload settles before the APB write edge, including clock phase, setup/hold and uncertainty. The value must fit within the guaranteed synchronizer/write latency under REQ-PERF-001. | Exact endpoint and delay values are SoC STA/SDC sign-off inputs |
 | EXC-004 | Quasi-static configuration (`pack_en`, `pad_en`, `drop_en`, watermark) from CLK-APB into CLK-WR | Changes only while the FIFO is in reset or drained and capture is off (CDC-008) | Endpoints to be listed by SoC STA; the watermark depends on the software rule of Section 10.9 |
 
@@ -2749,6 +2757,8 @@ Record assumptions, dependencies, and unresolved decisions below. Every TBD else
 | DEC-045 | Decision | `done` is set when the read pointer reaches the write pointer that was seen at the frame end. | It covers the FIFO, not the memory behind the DMA. One `done` can cover two frames when the DMA is late. | User approval of the interrupt plan, 2026-12-26. |
 | DEC-046 | Decision | The field names are `sof`, `done`, `err`, `rd_err`, `stop` instead of the longer names of the plan. | The generated port names must stay within 30 characters (rule NAM-07). | Changed during implementation, 2026-12-26; open to user review. |
 | DEC-047 | Decision | A `dvp_ctrl` write that clears `capture_en` always stops capture, also when it sets `fifo_flush`. The flush bit of that write is ignored. | Before this decision the whole write was ignored and capture kept running. Flushing still needs a second write, because the flush needs capture to be off. | User approval of the RTL change, 2026-12-28. |
+| DEC-048 | Decision | The target frequency of CLK-APB and CLK-DVP is 600 MHz. | Continuous mode only for PCLK; gated mode stays below a quarter of CLK-APB (DEC-021). The timing is not verified, because no library is selected. | User decision, 2026-12-29. |
+| DEC-049 | Decision | `PARA_FIFO_DEPTH` = 64 is an accepted configuration although its area is 49.4 % above the reference. | The 5 % limit applies to the default depth of 32. | User decision, 2026-12-29. |
 
 ## 21. Glossary
 
