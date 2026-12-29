@@ -2257,7 +2257,7 @@ In continuous mode, `m_dvp_capture` emits one `o_cont_frame_start` pulse in CLK-
 
 ### 10.8 FIFO software flush
 
-Software clears `dvp_ctrl.capture_en`, stops DMA FIFO_DATA reads, then writes one to `dvp_ctrl.fifo_flush`. A write that leaves capture enabled or sets capture enable in the same control write is ignored for the flush bit; APB still returns OKAY. A write that sets both bits while capture is disabled starts neither the capture nor a flush. A write to `dvp_ctrl` while a flush is pending changes neither the modes nor the request, and cannot start capture. `dvp_irq_en` can be written at any time.
+Software clears `dvp_ctrl.capture_en`, stops DMA FIFO_DATA reads, then writes one to `dvp_ctrl.fifo_flush`. A write that leaves capture enabled or sets capture enable in the same control write is ignored for the flush bit; APB still returns OKAY. A write that clears `capture_en` and sets `fifo_flush` while capture runs stops the capture; its flush bit is ignored, so the flush needs a second write. A write that sets both bits while capture is disabled starts neither the capture nor a flush. A write to `dvp_ctrl` while a flush is pending changes neither the modes nor the request, and cannot start capture. `dvp_irq_en` can be written at any time.
 
 The read side discards one word per CLK-APB cycle while the request is set. It keeps doing so until the write side reports idle, so words that are still crossing from the write clock, and the zero pixels that complete the last word or batch, are discarded as well. When capture is off, the write side is idle and no word has been visible for seven consecutive cycles, hardware clears the request. The hardware load has priority over a software write to `dvp_ctrl` in the same cycle (DEC-034), and it stays active as long as the request is set, so the request cannot remain set. In continuous mode keep `i_clk_dvp` running until the request clears.
 
@@ -2363,7 +2363,7 @@ Use exact field names from the workbook. The following are generated CSR ports a
 |---|---|---|---|---|
 | dvp_version.major | i_dvp_version_major, input | Constant major version value | CLK-APB | Read-only identification |
 | dvp_version.minor | i_dvp_version_minor, input | Constant minor version value | CLK-APB | Read-only identification |
-| dvp_ctrl.capture_en | o_dvp_ctrl_capture_en, output | Capture-enable request; synchronize into CLK-DVP | CLK-APB to CLK-DVP | Reset-disabled control; writes that start capture while FIFO flush is pending, or that also set fifo_flush, are masked |
+| dvp_ctrl.capture_en | o_dvp_ctrl_capture_en, output | Capture-enable request; synchronize into CLK-DVP | CLK-APB to CLK-DVP | Reset-disabled control; writes that start capture while FIFO flush is pending, or that also set fifo_flush, are masked; a write that clears the bit always takes effect |
 | dvp_ctrl.fifo_flush | o_dvp_ctrl_fifo_flush, output | Flush request; cleared with i_hw_wdata_dvp_ctrl_fifo_flush=0 and i_hw_we_dvp_ctrl_fifo_flush when the FIFO is drained | CLK-APB | RWI pending indicator; set only with capture disabled; the hardware clear wins over a software write in the same cycle (DEC-034) |
 | dvp_ctrl.pack_en, pad_en, drop_en | o_dvp_ctrl_pack_en, o_dvp_ctrl_pad_en, o_dvp_ctrl_drop_en, outputs | FIFO write and read side | CLK-APB; quasi-static into CLK-WR (CDC-008) | Accepted under the same conditions as pclk_mode; an unsafe write keeps the old values |
 | dvp_irq_en.ovf, sof, done, err, rd_err, stop, data_rdy | o_dvp_irq_en_*, outputs | Masks of o_int_dvp, bit [n] masks dvp_fifo_sts [n] | CLK-APB | May change at any time |
@@ -2460,14 +2460,14 @@ The effect of a stall depends on the moment it falls in: the 30 MHz stall rows l
 
 A shortage of DMA bandwidth always loses pixels, because the sensor cannot be paused. Gated mode additionally requires $T_{PIX,min}\ge4T_{APB}+T_{margin}$ regardless of average frame rate.
 
-**Area.** Generic gate equivalents (NAND2 = 1) from Yosys, 8-bit build, without a technology library. The reference is the design before this change with its default depth of 8. The interrupt events and the frame status added 485 gate equivalents to version 0.5; the default depth has 10 gate equivalents left below the limit of 6923.
+**Area.** Generic gate equivalents (NAND2 = 1) from Yosys, 8-bit build, without a technology library. The reference is the design before this change with its default depth of 8. The interrupt events and the frame status added 485 gate equivalents to version 0.5; the default depth has 19 gate equivalents left below the limit of 6923.
 
 | Design | Gate equivalents | Against the reference |
 |---|---|---|
 | Reference, depth 8 | 6593 | - |
-| This version, depth 16 | 5404 | -18.0 % |
-| This version, depth 32 (default) | 6913 | +4.9 % |
-| This version, depth 64 | 9858 | +49.5 % |
+| This version, depth 16 | 5391 | -18.2 % |
+| This version, depth 32 (default) | 6904 | +4.7 % |
+| This version, depth 64 | 9852 | +49.4 % |
 
 ## 14. RTL implementation contract
 
@@ -2748,6 +2748,7 @@ Record assumptions, dependencies, and unresolved decisions below. Every TBD else
 | DEC-044 | Decision | A frame ends at the next accepted frame start or at the stop of capture. Its result is kept for four frames in `dvp_frame_sts`, with a 4-bit count of ended frames. | No line or pixel count is needed from software. The last frame before a pause of the sensor is reported only at the next VSYNC or stop. | User approval of the interrupt plan, 2026-12-26. |
 | DEC-045 | Decision | `done` is set when the read pointer reaches the write pointer that was seen at the frame end. | It covers the FIFO, not the memory behind the DMA. One `done` can cover two frames when the DMA is late. | User approval of the interrupt plan, 2026-12-26. |
 | DEC-046 | Decision | The field names are `sof`, `done`, `err`, `rd_err`, `stop` instead of the longer names of the plan. | The generated port names must stay within 30 characters (rule NAM-07). | Changed during implementation, 2026-12-26; open to user review. |
+| DEC-047 | Decision | A `dvp_ctrl` write that clears `capture_en` always stops capture, also when it sets `fifo_flush`. The flush bit of that write is ignored. | Before this decision the whole write was ignored and capture kept running. Flushing still needs a second write, because the flush needs capture to be off. | User approval of the RTL change, 2026-12-28. |
 
 ## 21. Glossary
 

@@ -91,7 +91,7 @@ MUTANTS = [
     ('MF32', 'interrupt enable ignored', 'disabled events drive the interrupt', [(SVC, "|(w_irq_sts & w_irq_en)", "|w_irq_sts")], ['f_ctrl'], 'f_d8'),
     ('MF33', 'one interrupt source lost', 'the stop event does not drive the interrupt', [(SVC, "|(w_irq_sts & w_irq_en)", "|(w_irq_sts & w_irq_en & 7'h5F)")], ['f_ctrl'], 'f_d8'),
     ('MF34', 'use-case guard', 'pack, pad and drop change while a mode change is not safe', [(SVC, "w_mask_mode_wr ? {w_drop_en, w_pad_en, w_pack_en} : i_pwdata[5:3];", "i_pwdata[5:3];")], [], 'f_d8'),
-    ('MF35', 'capture with flush', 'a write with fifo_flush and capture_en starts the capture', [(SVC, "assign w_mask_capture_wr = w_csr_ctrl_wr & (w_flush_req | i_pwdata[2]);", "assign w_mask_capture_wr = 1'b0;")], []),
+    ('MF35', 'capture with flush', 'a write with fifo_flush and capture_en starts the capture', [(SVC, "assign w_mask_capture_wr = w_csr_ctrl_wr & ~w_capture_en & (w_flush_req | i_pwdata[2]);", "assign w_mask_capture_wr = 1'b0;")], []),
     ('MF36', 'frame count step', 'the frame counter adds two per accepted frame start', [(SVC, "reg_frame_count <= reg_frame_count + 16'd1;", "reg_frame_count <= reg_frame_count + 16'd2;")], []),
     ('MF37', 'CSR reset value: timeout', 'the empty-read timeout resets to 0', [(CSRF, "reg_dvp_timeout_cycles <= 16'hffff;", "reg_dvp_timeout_cycles <= 16'h0;")], []),
     ('MF38', 'CSR reset value: watermark', 'the watermark resets to a nonzero value', [(CSRF, "reg_dvp_wmark_level <= 6'h0;", "reg_dvp_wmark_level <= 6'h2;")], []),
@@ -108,6 +108,7 @@ MUTANTS = [
     ('MF49', 'stop event too early', 'the stop event does not wait for the FIFO to be read', [(RD, "assign w_settling = ~i_capture_en & i_wr_idle & w_no_word;", "assign w_settling = ~i_capture_en & i_wr_idle;")], ['f_flush'], 'f_d8'),
     ('MF50', 'last frame not ended by a stop', 'a frame ends only at the next frame start', [(WR, "assign w_frame_close = reg_in_frame & (i_frame_start | i_stopped);", "assign w_frame_close = reg_in_frame & i_frame_start;")], [], 'f_d8'),
     ('MF51', 'data ready ignores the watermark', 'the data-ready level is set with one word', [(DMA, "assign o_data_rdy = ~w_stop &", "assign o_data_rdy = (i_occupancy != 7'd0) | ~w_stop &")], ['f_dma_req'], 'f_d8'),
+    ('MF52', 'capture stop lost', 'a write that clears capture_en with fifo_flush set does not stop the capture (the RTL before 2026-12-28)', [(SVC, "assign w_mask_capture_wr = w_csr_ctrl_wr & ~w_capture_en & (w_flush_req | i_pwdata[2]);", "assign w_mask_capture_wr = w_csr_ctrl_wr & (w_flush_req | i_pwdata[2]);")], ['f_ctrl']),
 ]
 # base-configuration tests, seed 1; order puts the cheapest discriminating tests first
 TESTS = [('t_dvp_endpoint_errors', []), ('t_dvp_apb_protocol', []), ('t_dvp_timeout_boundary', []), ('t_dvp_overflow', []), ('t_dvp_dma_rearm', []),

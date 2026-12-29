@@ -139,8 +139,8 @@ module m_dvp_apb_service #(
   // Identify a dvp_ctrl write in the APB setup phase.
   assign w_csr_ctrl_wr = w_csr_sel & ~i_penable & i_pwrite &
                          (i_paddr == LPARA_CSR_CTRL_ADDR[15:0]) & i_pstrb[0];
-  // Prevent capture from starting in the same write that requests a flush.
-  assign w_mask_capture_wr = w_csr_ctrl_wr & (w_flush_req | i_pwdata[2]);
+  // Block a capture start with or during a flush; a write that stops capture takes effect.
+  assign w_mask_capture_wr = w_csr_ctrl_wr & ~w_capture_en & (w_flush_req | i_pwdata[2]);
   // Ignore flush requests while capture is active or another flush is pending.
   assign w_mask_flush_wr = w_csr_ctrl_wr & (w_capture_en | i_pwdata[0] | w_flush_req);
   // Preserve the use-case modes while capture, flush, FIFO or source safety blocks the update.

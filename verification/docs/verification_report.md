@@ -2,23 +2,25 @@
 
 Block `m_dvp_controller` (HDS v0.3, CSR v1.1, APB4 Issue D). Verilator 5.053, plain SystemVerilog, 2026-11-24. Evidence: `../sim/final/` (one retained result set; `manifest.sha256` lists the hash of every source and output). AI-generated candidate (R-117): this report states measured results only (R-100). **It is not a closure and not a sign-off.**
 
-## 0. Status for HDS v0.6 (2026-12-27, read first)
+## 0. Status for HDS v0.6 (2026-12-29, read first)
 
 This is the RTL in the repository: one shared FIFO, packing, padding, frame drop, one combined interrupt and a status per frame. Every later section describes an older version. This is not a closure and not a sign-off: gate G5 is not requested.
 
 | Item | Result on the v0.6 RTL |
 |---|---|
-| Regression | **273 of 273 cases pass** on 2026-12-28, combined from two runs on the same RTL. The first full run passed 264; its 9 failures were all `t_dvp_flush_handshake` and came from the checker model, which took a capture start as accepted when the design had ignored it (HDS 10.8). With the corrected model, all 107 cases of the seven configurations that use this checker were rerun and pass. The other 166 cases (frame configurations) do not use it and come from the first run. Checker qualification, parameter legality and scope review pass |
+| Regression | **273 of 273 cases pass** on 2026-12-29 in one full run on the RTL with the DEC-047 fix. Checker qualification, parameter legality and scope review pass |
 | Third-party camera models | **16 of 16 cases pass**: PULP `cam_vip` 9 (7 on the rising edge, 2 on the falling edge), Elphel 12-bit sensor model 5, 10-bit 2 |
-| Formal | **13 of 13 tasks pass**. `f_apb_data`, `f_dma_req` and `f_csr` are proven by k-induction; `f_ctrl` (depth 24) and `f_flush` (depth 30) are bounded checks only |
+| Formal | **13 of 13 tasks pass**. `f_apb_data`, `f_dma_req` and `f_csr` are proven by k-induction; `f_ctrl` (depth 24) and `f_flush` (depth 30) are bounded checks only. The 11 tasks of `f_apb_data`, `f_dma_req`, `f_ctrl` and `f_csr` were run again after the DEC-047 fix. The `f_flush` results are from 2026-12-27: its rerun of the bounded check reached the time limit without a result, but it does not read the changed file `m_dvp_apb_service.sv` and its other inputs are the same |
 | Code coverage, raw (9 configurations, 235 cases, all pass) | line 61/61 (100%), branch 377/380 (99.21%), toggle 4171/4788 (87.11%), all 4609/5229 (**88.14%**) |
 | Code coverage after the approved exclusions | 4609/4609 (**100%**). On 2026-12-28 the user accepted this figure as meeting the 98% coverage goal; the raw figure above stays below 98% |
 | Exclusions | 620 points, 22 rows of `env/config/coverage_exclusions.csv`, **approved by the user on 2026-12-27** (Q-EXCL-1 in [decisions_and_gates.md](decisions_and_gates.md)). All 21 expressions are proven unreachable for 8-bit/depth 32, 8-bit/depth 64 and 12-bit/depth 16; a deliberately false assertion is refuted in each |
 | Fail-before check | `t_dvp_legacy_rate` fails on the original RTL in all 4 cases (depth 32 and 8, both clock modes) and passes on this RTL |
 | VLSIT rule check, lint | 0 errors and 17 warnings; Verilator lint 22 warnings, 4 of them in the generated CSR file and the rest in 000_Common |
-| Mutation campaign | 78 mutants: 76 killed, 2 equivalent, none open. The control build without a fault passes. M11 and M32 do not change the behaviour, proven by k-induction (M11 with legal APB transfers, tied clocks and 8-bit/depth 8). MF02 (a pixel lost during the padding is not reported) survived first; a new scenario in `t_dvp_short_blank` kills it. MF35 (a capture start during a flush is accepted) survived because no test wrote it; `t_dvp_flush_handshake` now has these writes and kills it, while the control build still passes |
+| Mutation campaign | 79 mutants: 77 killed, 2 equivalent, none open. The control build without a fault passes. M11 and M32 do not change the behaviour, proven by k-induction (M11 with legal APB transfers, tied clocks and 8-bit/depth 8). MF02 (a pixel lost during the padding is not reported) survived first; a new scenario in `t_dvp_short_blank` kills it. MF35 (a capture start during a flush is accepted) survived because no test wrote it; `t_dvp_flush_handshake` now has these writes and kills it, while the control build still passes. After the DEC-047 fix, only the control build, MF35 and the new MF52 (the line before the fix) were run again, and both mutants are killed; the other 77 results come from the RTL before this one-line fix |
 
-**Open finding in the RTL (2026-12-28, confirmed by simulation in both clock modes):** while capture runs, one `dvp_ctrl` write with `capture_en`=0 and `fifo_flush`=1 changes nothing: the flush is ignored as specified, but capture also keeps running. The cause is `w_mask_capture_wr` in `m_dvp_apb_service.sv`, which holds `capture_en` for every write with the flush bit; the RTL before v0.4 has the same logic. The sequence of HDS 10.8 (disable capture, then request the flush in a second write) is not affected. No test of the regression covers this write yet, and the RTL is not changed.
+**Finding fixed on 2026-12-28 (HDS DEC-047, approved by the user):** while capture ran, one `dvp_ctrl` write with `capture_en`=0 and `fifo_flush`=1 changed nothing, so capture kept running. The cause was `w_mask_capture_wr` in `m_dvp_apb_service.sv`, which held `capture_en` for every write with the flush bit. The mask now applies only while capture is off, so this write stops capture; its flush bit is still ignored and the flush needs a second write. `t_dvp_flush_handshake` and a new property in `f_ctrl` (bounded, depth 24) fail on the old line and pass on the new one.
+
+The regression, camera, coverage and exclusion proof results in the table were measured on 2026-12-29 on the RTL with this fix. After these runs one comment in `m_dvp_apb_service.sv` was shortened to meet rule CMT-05; the code apart from comments is identical, and lint, the rule check, `f_ctrl` and `f_csr` were run on the final file.
 
 Faults found in the test bench, not in the RTL, while this version was verified:
 

@@ -98,6 +98,14 @@ module f_ctrl (
       assert (last_cap || cap_hist != 4'd0);
     end
   end
+  // a CTRL write that clears capture_en always stops the capture, whatever its other bits request; the claim holds as long as every
+  // access phase had a setup phase, which the assumptions above do not demand (the other properties hold without it)
+  reg apb_legal = 1'b1;
+  always @(posedge clk_apb) if (past_valid && penable && !$past(psel)) apb_legal <= 1'b0;
+  always @(posedge clk_apb) if (past_valid && rst_n && $past(rst_n)) begin
+    if (apb_legal && !(penable && !$past(psel)) && seen_wr && !last_cap && cap_hist == 4'd0) assert (!capture_en);
+    cover (apb_legal && $past(capture_en) && !capture_en && last_flush && !last_cap);
+  end
   always @(posedge clk_apb) if (past_valid && rst_n && !$past(rst_n)) begin
     assert (!capture_en);
     assert (!pclk_mode);

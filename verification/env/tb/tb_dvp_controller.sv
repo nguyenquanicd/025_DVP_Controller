@@ -388,6 +388,18 @@ module tb_dvp_controller;
     polls = 0; r = 32'h4;
     while (r[2] && polls < 200) begin csr_r(A_CTRL, r); polls++; end
     expect_eq("flush completed and capture still off", r[2:0], {1'b0, gated, 1'b0});
+    // one write that clears capture_en and sets fifo_flush while capture runs: capture stops, the flush is ignored and the words stay
+    set_ctrl(gated, 1); emit_frame(gated, 2, 4, 0, 73, 1); idle(100);
+    csr_r(A_LVL, d); expect_eq("words buffered before the combined write", d != 0, 1);
+    csr_w(A_CTRL, {29'h0, 1'b1, gated, 1'b0});
+    csr_r(A_CTRL, r); expect_eq("a write with flush and capture disable stops capture only", r[2:0], {1'b0, gated, 1'b0});
+    idle(40); csr_r(A_LVL, r); expect_eq("words kept because the flush was ignored", r, d);
+    csr_r(A_FC, d); emit_frame(gated, 2, 4, 0, 74, 1); idle(100);
+    csr_r(A_FC, r); expect_eq("no frame accepted after the combined write", r, d);
+    csr_w(A_CTRL, {29'h0, 1'b1, gated, 1'b0});
+    polls = 0; r = 32'h4;
+    while (r[2] && polls < 200) begin csr_r(A_CTRL, r); polls++; end
+    csr_r(A_LVL, r); expect_eq("a second write flushes the words", r, 0);
   endtask
 
   // t_dvp_flush_race: a CTRL write issued while a flush is pending (ignored by ERR-007) at every offset around the hardware done pulse
