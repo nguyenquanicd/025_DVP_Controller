@@ -325,8 +325,8 @@ Execution policy: lint and simulate the modified RTL only; do not run a baseline
 Validation commands used on the modified RTL:
 
 ```powershell
-python C:\Users\PC\.agents\skills\vlsit-rtl-generator\scripts\vlsit_rtl_check.py check 025_DVP_Controller\rtl
-python C:\Users\PC\.agents\skills\vlsit-rtl-generator\scripts\vlsit_lint_rtl.py lint 025_DVP_Controller\rtl\filelist.f --top m_dvp_controller
+python tools/.agents/skills/vlsit-rtl-generator/scripts/vlsit_rtl_check.py check 025_DVP_Controller\rtl
+python tools/.agents/skills/vlsit-rtl-generator/scripts/vlsit_lint_rtl.py lint 025_DVP_Controller\rtl\filelist.f --top m_dvp_controller
 ```
 
 Icarus Verilog compile and simulation commands, logs and the VCD are documented in `verification/README.md`. No baseline lint or test run was performed.

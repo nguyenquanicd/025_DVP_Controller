@@ -17,7 +17,7 @@
 
 Verdict: **Conditional** (weighted score 2.76 of 5, no Blocker). The bilingual report is `REVIEW_DVP_Controller.md`; the severities Critical, High, Medium and Low here correspond to Blocker, Major, Minor and Observation there.
 
-Gate: `RESULT: PASS, 31 finding(s), written C:\HQuan\102_MyGithub\VLSIT_OPEN_IP_CORE\025_DVP_Controller\review\reference\gate_metrics.json`. Group: `RESULT: 31 finding(s) in 17 group(s), written C:\HQuan\102_MyGithub\VLSIT_OPEN_IP_CORE\025_DVP_Controller\review\reference\root_cause_groups.json`. Waiver usage 1 of 10. Audit sample 4 of 31: false positive 0, false negative 0 (section 21.5 of the report). Deep analysis: 31 of 31 traced, none aggregated.
+Gate: `RESULT: PASS, 31 finding(s), written review/reference/gate_metrics.json`. Group: `RESULT: 31 finding(s) in 17 group(s), written review/reference/root_cause_groups.json`. Waiver usage 1 of 10. Audit sample 4 of 31: false positive 0, false negative 0 (section 21.5 of the report). Deep analysis: 31 of 31 traced, none aggregated.
 
 ## 2. Findings
 

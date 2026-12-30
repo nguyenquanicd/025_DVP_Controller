@@ -2,10 +2,10 @@
  {
   "label": "version verilator",
   "argv": [
-   "C:\\Tools\\oss-cad-suite\\bin\\verilator_bin.exe",
+   "tools/oss-cad-suite/bin/verilator_bin.exe",
    "--version"
   ],
-  "cwd": "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\025_DVP_Controller\\verification",
+  "cwd": "verification",
   "timeout_s": 60,
   "exit_code": 0,
   "seconds": 0.034,
@@ -15,10 +15,10 @@
  {
   "label": "version python",
   "argv": [
-   "C:\\Users\\PC\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+   "python",
    "--version"
   ],
-  "cwd": "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\025_DVP_Controller\\verification",
+  "cwd": "verification",
   "timeout_s": 60,
   "exit_code": 0,
   "seconds": 0.048,
@@ -28,10 +28,10 @@
  {
   "label": "version g++",
   "argv": [
-   "C:\\Users\\PC\\Tools\\msys64\\ucrt64\\bin\\g++.exe",
+   "tools/msys64\\ucrt64\\bin\\g++.exe",
    "--version"
   ],
-  "cwd": "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\025_DVP_Controller\\verification",
+  "cwd": "verification",
   "timeout_s": 60,
   "exit_code": 0,
   "seconds": 0.035,
@@ -41,7 +41,7 @@
  {
   "label": "qualification compile",
   "argv": [
-   "C:\\Tools\\oss-cad-suite\\bin\\verilator_bin.exe",
+   "tools/oss-cad-suite/bin/verilator_bin.exe",
    "--binary",
    "--timing",
    "--x-initial-edge",
@@ -54,10 +54,10 @@
    "<tmp>\\dvp_regress_tqm3zouk\\qual",
    "-CFLAGS",
    "-D_GLIBCXX_USE_CXX11_ABI=0",
-   "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\025_DVP_Controller\\verification\\env\\scoreboards/dv_dvp_checker.sv",
-   "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\025_DVP_Controller\\verification\\env\\tb/tb_qual_checker.sv"
+   "verification/env/scoreboards/dv_dvp_checker.sv",
+   "verification/env/tb/tb_qual_checker.sv"
   ],
-  "cwd": "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\025_DVP_Controller\\verification\\env",
+  "cwd": "verification/env",
   "timeout_s": 600,
   "exit_code": 0,
   "seconds": 188.92,
@@ -77,7 +77,7 @@
  {
   "label": "parameter legality {'PARA_DVP_DATA_W': 8}",
   "argv": [
-   "C:\\Tools\\oss-cad-suite\\bin\\verilator_bin.exe",
+   "tools/oss-cad-suite/bin/verilator_bin.exe",
    "--lint-only",
    "-Wno-fatal",
    "-Wno-lint",
@@ -90,7 +90,7 @@
    "-f",
    "filelist.f"
   ],
-  "cwd": "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\025_DVP_Controller\\rtl",
+  "cwd": "rtl",
   "timeout_s": 120,
   "exit_code": 0,
   "seconds": 0.239,
@@ -99,7 +99,7 @@
  {
   "label": "parameter legality {'PARA_DVP_DATA_W': 10}",
   "argv": [
-   "C:\\Tools\\oss-cad-suite\\bin\\verilator_bin.exe",
+   "tools/oss-cad-suite/bin/verilator_bin.exe",
    "--lint-only",
    "-Wno-fatal",
    "-Wno-lint",
@@ -112,7 +112,7 @@
    "-f",
    "filelist.f"
   ],
-  "cwd": "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\025_DVP_Controller\\rtl",
+  "cwd": "rtl",
   "timeout_s": 120,
   "exit_code": 0,
   "seconds": 0.216,
@@ -121,7 +121,7 @@
  {
   "label": "parameter legality {'PARA_DVP_DATA_W': 12}",
   "argv": [
-   "C:\\Tools\\oss-cad-suite\\bin\\verilator_bin.exe",
+   "tools/oss-cad-suite/bin/verilator_bin.exe",
    "--lint-only",
    "-Wno-fatal",
    "-Wno-lint",
@@ -134,7 +134,7 @@
    "-f",
    "filelist.f"
   ],
-  "cwd": "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\025_DVP_Controller\\rtl",
+  "cwd": "rtl",
   "timeout_s": 120,
   "exit_code": 0,
   "seconds": 0.239,
@@ -143,7 +143,7 @@
  {
   "label": "parameter legality {'PARA_DVP_DATA_W': 9}",
   "argv": [
-   "C:\\Tools\\oss-cad-suite\\bin\\verilator_bin.exe",
+   "tools/oss-cad-suite/bin/verilator_bin.exe",
    "--lint-only",
    "-Wno-fatal",
    "-Wno-lint",
@@ -156,7 +156,7 @@
    "-f",
    "filelist.f"
   ],
-  "cwd": "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\025_DVP_Controller\\rtl",
+  "cwd": "rtl",
   "timeout_s": 120,
   "exit_code": 0,
   "seconds": 0.233,
@@ -165,7 +165,7 @@
  {
   "label": "parameter legality {'PARA_FIFO_DEPTH': 2}",
   "argv": [
-   "C:\\Tools\\oss-cad-suite\\bin\\verilator_bin.exe",
+   "tools/oss-cad-suite/bin/verilator_bin.exe",
    "--lint-only",
    "-Wno-fatal",
    "-Wno-lint",
@@ -178,7 +178,7 @@
    "-f",
    "filelist.f"
   ],
-  "cwd": "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\025_DVP_Controller\\rtl",
+  "cwd": "rtl",
   "timeout_s": 120,
   "exit_code": 0,
   "seconds": 0.215,
@@ -187,7 +187,7 @@
  {
   "label": "parameter legality {'PARA_FIFO_DEPTH': 8}",
   "argv": [
-   "C:\\Tools\\oss-cad-suite\\bin\\verilator_bin.exe",
+   "tools/oss-cad-suite/bin/verilator_bin.exe",
    "--lint-only",
    "-Wno-fatal",
    "-Wno-lint",
@@ -200,7 +200,7 @@
    "-f",
    "filelist.f"
   ],
-  "cwd": "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\025_DVP_Controller\\rtl",
+  "cwd": "rtl",
   "timeout_s": 120,
   "exit_code": 0,
   "seconds": 0.216,
@@ -209,7 +209,7 @@
  {
   "label": "parameter legality {'PARA_FIFO_DEPTH': 16}",
   "argv": [
-   "C:\\Tools\\oss-cad-suite\\bin\\verilator_bin.exe",
+   "tools/oss-cad-suite/bin/verilator_bin.exe",
    "--lint-only",
    "-Wno-fatal",
    "-Wno-lint",
@@ -222,7 +222,7 @@
    "-f",
    "filelist.f"
   ],
-  "cwd": "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\025_DVP_Controller\\rtl",
+  "cwd": "rtl",
   "timeout_s": 120,
   "exit_code": 0,
   "seconds": 0.235,
@@ -231,7 +231,7 @@
  {
   "label": "parameter legality {'PARA_FIFO_DEPTH': 1}",
   "argv": [
-   "C:\\Tools\\oss-cad-suite\\bin\\verilator_bin.exe",
+   "tools/oss-cad-suite/bin/verilator_bin.exe",
    "--lint-only",
    "-Wno-fatal",
    "-Wno-lint",
@@ -244,7 +244,7 @@
    "-f",
    "filelist.f"
   ],
-  "cwd": "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\025_DVP_Controller\\rtl",
+  "cwd": "rtl",
   "timeout_s": 120,
   "exit_code": 0,
   "seconds": 0.237,
@@ -253,7 +253,7 @@
  {
   "label": "parameter legality {'PARA_FIFO_DEPTH': 3}",
   "argv": [
-   "C:\\Tools\\oss-cad-suite\\bin\\verilator_bin.exe",
+   "tools/oss-cad-suite/bin/verilator_bin.exe",
    "--lint-only",
    "-Wno-fatal",
    "-Wno-lint",
@@ -266,7 +266,7 @@
    "-f",
    "filelist.f"
   ],
-  "cwd": "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\025_DVP_Controller\\rtl",
+  "cwd": "rtl",
   "timeout_s": 120,
   "exit_code": 0,
   "seconds": 0.238,
@@ -275,7 +275,7 @@
  {
   "label": "build base",
   "argv": [
-   "C:\\Tools\\oss-cad-suite\\bin\\verilator_bin.exe",
+   "tools/oss-cad-suite/bin/verilator_bin.exe",
    "--binary",
    "--timing",
    "--x-initial-edge",
@@ -295,12 +295,12 @@
    "-GP_DEPTH=8",
    "-f",
    "filelist.f",
-   "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\025_DVP_Controller\\verification\\env\\bfm/dv_apb_requester.sv",
-   "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\025_DVP_Controller\\verification\\env\\bfm/dv_dvp_source.sv",
-   "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\025_DVP_Controller\\verification\\env\\scoreboards/dv_dvp_checker.sv",
-   "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\025_DVP_Controller\\verification\\env\\tb/tb_dvp_controller.sv"
+   "verification/env/bfm/dv_apb_requester.sv",
+   "verification/env/bfm/dv_dvp_source.sv",
+   "verification/env/scoreboards/dv_dvp_checker.sv",
+   "verification/env/tb/tb_dvp_controller.sv"
   ],
-  "cwd": "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\025_DVP_Controller\\rtl",
+  "cwd": "rtl",
   "timeout_s": 900,
   "exit_code": 0,
   "seconds": 213.018,

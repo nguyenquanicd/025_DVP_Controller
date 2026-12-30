@@ -18,7 +18,7 @@ Status: **INCOMPLETE** — 10/10 local sensor datasheets and 9/10 local peer-rev
 Run in PowerShell:
 
 ~~~powershell
-& 'C:\Users\PC\AppData\Local\Programs\Python\Python312\python.exe' 'C:\Users\PC\.agents\skills\vlsit-asic-ip-feature-research\scripts\vlsit_asic_ip_feature_research.py' check 'C:\HQuan\102_MyGithub\VLSIT_OPEN_IP_CORE\025_DVP_Controller\research'
+& 'tools/Programs/Python/Python312/python.exe' 'tools/.agents/skills/vlsit-asic-ip-feature-research/scripts/vlsit_asic_ip_feature_research.py' check 'research'
 ~~~
 
 Expected result for the current bundle: INCOMPLETE: datasheets=10/10 papers=9/10. The report must not be treated as meeting the skill's 10+10 source threshold until a full-text P10 file is locally available and registered.

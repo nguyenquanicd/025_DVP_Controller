@@ -390,7 +390,7 @@
    "label": "FACT",
    "locator": "Front matter (lines 1-11), IP README, §20 DEC order (lines 2188-2196), REF-003 (line 90)",
    "title": "Version, status and the duplicate baseline are not aligned, and decision order and local paths are untidy",
-   "detail": "FACT: the front matter says version 0.2 and status Draft while the IP README calls this package the \"approved\" HDS, a baseline HDS of the same name remains in spec/ with different content, DEC-017 appears before DEC-014, and REF-003 and the naming rule cite C:\\Users\\PC\\.codex paths.",
+   "detail": "FACT: the front matter says version 0.2 and status Draft while the IP README calls this package the \"approved\" HDS, a baseline HDS of the same name remains in spec/ with different content, DEC-017 appears before DEC-014, and REF-003 and the naming rule cite tools/.codex paths.",
    "action": "Align front matter, archive the baseline, sort DEC"
   },
   {

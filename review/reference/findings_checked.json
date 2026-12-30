@@ -1,5 +1,5 @@
 {
-  "report": "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\025_DVP_Controller\\review\\REVIEW_DVP_Controller.md",
+  "report": "review/REVIEW_DVP_Controller.md",
   "findings": [
     {
       "id": "F-004",
@@ -458,8 +458,8 @@
         "F-028",
         "Minor",
         "Front matter (lines 1-11), IP README, §20 DEC order (lines 2188-2196), REF-003 (line 90)",
-        "FACT: the front matter says version 0.2 and status Draft while the IP README calls this package the \"approved\" HDS, a baseline HDS of the same name remains in spec/ with different content, DEC-017 appears before DEC-014, and REF-003 and the naming rule cite C:\\Users\\PC\\.codex paths.",
-        "FACT: front matter ghi version 0.2 và status Draft trong khi README của IP gọi gói này là HDS approved, một HDS baseline cùng tên vẫn nằm trong spec/ với nội dung khác, DEC-017 đứng trước DEC-014, và REF-003 cùng naming rule dẫn tới đường dẫn C:\\Users\\PC\\.codex.",
+        "FACT: the front matter says version 0.2 and status Draft while the IP README calls this package the \"approved\" HDS, a baseline HDS of the same name remains in spec/ with different content, DEC-017 appears before DEC-014, and REF-003 and the naming rule cite tools/.codex paths.",
+        "FACT: front matter ghi version 0.2 và status Draft trong khi README của IP gọi gói này là HDS approved, một HDS baseline cùng tên vẫn nằm trong spec/ với nội dung khác, DEC-017 đứng trước DEC-014, và REF-003 cùng naming rule dẫn tới đường dẫn tools/.codex.",
         "Align front matter, archive the baseline, sort DEC"
       ]
     },

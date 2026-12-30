@@ -166,7 +166,7 @@
       "rtl": {
         "direction": "input",
         "width": "LPARA_ADDR_W-1 - 0 + 1",
-        "file": "C:\\Users\\PC\\.codex\\worktrees\\4ace\\VLSIT_OPEN_IP_CORE\\025_DVP_Controller\\rtl\\csr\\m_vlsit_csr_dvp.sv",
+        "file": "tools/.codex/worktrees/4ace/VLSIT_OPEN_IP_CORE/025_DVP_Controller/rtl/csr/m_vlsit_csr_dvp.sv",
         "line": 43,
         "module": "m_vlsit_csr_dvp"
       }
@@ -178,7 +178,7 @@
       "rtl": {
         "direction": "input",
         "width": "1",
-        "file": "C:\\Users\\PC\\.codex\\worktrees\\4ace\\VLSIT_OPEN_IP_CORE\\025_DVP_Controller\\rtl\\csr\\m_vlsit_csr_dvp.sv",
+        "file": "tools/.codex/worktrees/4ace/VLSIT_OPEN_IP_CORE/025_DVP_Controller/rtl/csr/m_vlsit_csr_dvp.sv",
         "line": 41,
         "module": "m_vlsit_csr_dvp"
       }
@@ -190,7 +190,7 @@
       "rtl": {
         "direction": "input",
         "width": "3",
-        "file": "C:\\Users\\PC\\.codex\\worktrees\\4ace\\VLSIT_OPEN_IP_CORE\\025_DVP_Controller\\rtl\\csr\\m_vlsit_csr_dvp.sv",
+        "file": "tools/.codex/worktrees/4ace/VLSIT_OPEN_IP_CORE/025_DVP_Controller/rtl/csr/m_vlsit_csr_dvp.sv",
         "line": 46,
         "module": "m_vlsit_csr_dvp"
       }
@@ -202,7 +202,7 @@
       "rtl": {
         "direction": "input",
         "width": "1",
-        "file": "C:\\Users\\PC\\.codex\\worktrees\\4ace\\VLSIT_OPEN_IP_CORE\\025_DVP_Controller\\rtl\\csr\\m_vlsit_csr_dvp.sv",
+        "file": "tools/.codex/worktrees/4ace/VLSIT_OPEN_IP_CORE/025_DVP_Controller/rtl/csr/m_vlsit_csr_dvp.sv",
         "line": 40,
         "module": "m_vlsit_csr_dvp"
       }
@@ -214,7 +214,7 @@
       "rtl": {
         "direction": "input",
         "width": "LPARA_STRB_W-1 - 0 + 1",
-        "file": "C:\\Users\\PC\\.codex\\worktrees\\4ace\\VLSIT_OPEN_IP_CORE\\025_DVP_Controller\\rtl\\csr\\m_vlsit_csr_dvp.sv",
+        "file": "tools/.codex/worktrees/4ace/VLSIT_OPEN_IP_CORE/025_DVP_Controller/rtl/csr/m_vlsit_csr_dvp.sv",
         "line": 45,
         "module": "m_vlsit_csr_dvp"
       }
@@ -226,7 +226,7 @@
       "rtl": {
         "direction": "input",
         "width": "LPARA_DATA_W-1 - 0 + 1",
-        "file": "C:\\Users\\PC\\.codex\\worktrees\\4ace\\VLSIT_OPEN_IP_CORE\\025_DVP_Controller\\rtl\\csr\\m_vlsit_csr_dvp.sv",
+        "file": "tools/.codex/worktrees/4ace/VLSIT_OPEN_IP_CORE/025_DVP_Controller/rtl/csr/m_vlsit_csr_dvp.sv",
         "line": 44,
         "module": "m_vlsit_csr_dvp"
       }
@@ -238,7 +238,7 @@
       "rtl": {
         "direction": "input",
         "width": "1",
-        "file": "C:\\Users\\PC\\.codex\\worktrees\\4ace\\VLSIT_OPEN_IP_CORE\\025_DVP_Controller\\rtl\\csr\\m_vlsit_csr_dvp.sv",
+        "file": "tools/.codex/worktrees/4ace/VLSIT_OPEN_IP_CORE/025_DVP_Controller/rtl/csr/m_vlsit_csr_dvp.sv",
         "line": 42,
         "module": "m_vlsit_csr_dvp"
       }
@@ -250,7 +250,7 @@
       "rtl": {
         "direction": "input",
         "width": "1",
-        "file": "C:\\Users\\PC\\.codex\\worktrees\\4ace\\VLSIT_OPEN_IP_CORE\\025_DVP_Controller\\rtl\\csr\\m_vlsit_csr_dvp.sv",
+        "file": "tools/.codex/worktrees/4ace/VLSIT_OPEN_IP_CORE/025_DVP_Controller/rtl/csr/m_vlsit_csr_dvp.sv",
         "line": 36,
         "module": "m_vlsit_csr_dvp"
       }
@@ -262,7 +262,7 @@
       "rtl": {
         "direction": "input",
         "width": "32",
-        "file": "C:\\Users\\PC\\.codex\\worktrees\\4ace\\VLSIT_OPEN_IP_CORE\\025_DVP_Controller\\rtl\\csr\\m_vlsit_csr_dvp.sv",
+        "file": "tools/.codex/worktrees/4ace/VLSIT_OPEN_IP_CORE/025_DVP_Controller/rtl/csr/m_vlsit_csr_dvp.sv",
         "line": 78,
         "module": "m_vlsit_csr_dvp"
       }
@@ -274,7 +274,7 @@
       "rtl": {
         "direction": "input",
         "width": "1",
-        "file": "C:\\Users\\PC\\.codex\\worktrees\\4ace\\VLSIT_OPEN_IP_CORE\\025_DVP_Controller\\rtl\\csr\\m_vlsit_csr_dvp.sv",
+        "file": "tools/.codex/worktrees/4ace/VLSIT_OPEN_IP_CORE/025_DVP_Controller/rtl/csr/m_vlsit_csr_dvp.sv",
         "line": 75,
         "module": "m_vlsit_csr_dvp"
       }
@@ -286,7 +286,7 @@
       "rtl": {
         "direction": "input",
         "width": "1",
-        "file": "C:\\Users\\PC\\.codex\\worktrees\\4ace\\VLSIT_OPEN_IP_CORE\\025_DVP_Controller\\rtl\\csr\\m_vlsit_csr_dvp.sv",
+        "file": "tools/.codex/worktrees/4ace/VLSIT_OPEN_IP_CORE/025_DVP_Controller/rtl/csr/m_vlsit_csr_dvp.sv",
         "line": 74,
         "module": "m_vlsit_csr_dvp"
       }
@@ -298,7 +298,7 @@
       "rtl": {
         "direction": "input",
         "width": "1",
-        "file": "C:\\Users\\PC\\.codex\\worktrees\\4ace\\VLSIT_OPEN_IP_CORE\\025_DVP_Controller\\rtl\\csr\\m_vlsit_csr_dvp.sv",
+        "file": "tools/.codex/worktrees/4ace/VLSIT_OPEN_IP_CORE/025_DVP_Controller/rtl/csr/m_vlsit_csr_dvp.sv",
         "line": 73,
         "module": "m_vlsit_csr_dvp"
       }
@@ -310,7 +310,7 @@
       "rtl": {
         "direction": "input",
         "width": "16",
-        "file": "C:\\Users\\PC\\.codex\\worktrees\\4ace\\VLSIT_OPEN_IP_CORE\\025_DVP_Controller\\rtl\\csr\\m_vlsit_csr_dvp.sv",
+        "file": "tools/.codex/worktrees/4ace/VLSIT_OPEN_IP_CORE/025_DVP_Controller/rtl/csr/m_vlsit_csr_dvp.sv",
         "line": 56,
         "module": "m_vlsit_csr_dvp"
       }
@@ -322,7 +322,7 @@
       "rtl": {
         "direction": "input",
         "width": "16",
-        "file": "C:\\Users\\PC\\.codex\\worktrees\\4ace\\VLSIT_OPEN_IP_CORE\\025_DVP_Controller\\rtl\\csr\\m_vlsit_csr_dvp.sv",
+        "file": "tools/.codex/worktrees/4ace/VLSIT_OPEN_IP_CORE/025_DVP_Controller/rtl/csr/m_vlsit_csr_dvp.sv",
         "line": 57,
         "module": "m_vlsit_csr_dvp"
       }
@@ -334,7 +334,7 @@
       "rtl": {
         "direction": "input",
         "width": "1",
-        "file": "C:\\Users\\PC\\.codex\\worktrees\\4ace\\VLSIT_OPEN_IP_CORE\\025_DVP_Controller\\rtl\\csr\\m_vlsit_csr_dvp.sv",
+        "file": "tools/.codex/worktrees/4ace/VLSIT_OPEN_IP_CORE/025_DVP_Controller/rtl/csr/m_vlsit_csr_dvp.sv",
         "line": 71,
         "module": "m_vlsit_csr_dvp"
       }
@@ -346,7 +346,7 @@
       "rtl": {
         "direction": "input",
         "width": "1",
-        "file": "C:\\Users\\PC\\.codex\\worktrees\\4ace\\VLSIT_OPEN_IP_CORE\\025_DVP_Controller\\rtl\\csr\\m_vlsit_csr_dvp.sv",
+        "file": "tools/.codex/worktrees/4ace/VLSIT_OPEN_IP_CORE/025_DVP_Controller/rtl/csr/m_vlsit_csr_dvp.sv",
         "line": 72,
         "module": "m_vlsit_csr_dvp"
       }
@@ -358,7 +358,7 @@
       "rtl": {
         "direction": "input",
         "width": "1",
-        "file": "C:\\Users\\PC\\.codex\\worktrees\\4ace\\VLSIT_OPEN_IP_CORE\\025_DVP_Controller\\rtl\\csr\\m_vlsit_csr_dvp.sv",
+        "file": "tools/.codex/worktrees/4ace/VLSIT_OPEN_IP_CORE/025_DVP_Controller/rtl/csr/m_vlsit_csr_dvp.sv",
         "line": 52,
         "module": "m_vlsit_csr_dvp"
       }
@@ -370,7 +370,7 @@
       "rtl": {
         "direction": "input",
         "width": "1",
-        "file": "C:\\Users\\PC\\.codex\\worktrees\\4ace\\VLSIT_OPEN_IP_CORE\\025_DVP_Controller\\rtl\\csr\\m_vlsit_csr_dvp.sv",
+        "file": "tools/.codex/worktrees/4ace/VLSIT_OPEN_IP_CORE/025_DVP_Controller/rtl/csr/m_vlsit_csr_dvp.sv",
         "line": 33,
         "module": "m_vlsit_csr_dvp"
       }
@@ -382,7 +382,7 @@
       "rtl": {
         "direction": "input",
         "width": "1",
-        "file": "C:\\Users\\PC\\.codex\\worktrees\\4ace\\VLSIT_OPEN_IP_CORE\\025_DVP_Controller\\rtl\\csr\\m_vlsit_csr_dvp.sv",
+        "file": "tools/.codex/worktrees/4ace/VLSIT_OPEN_IP_CORE/025_DVP_Controller/rtl/csr/m_vlsit_csr_dvp.sv",
         "line": 37,
         "module": "m_vlsit_csr_dvp"
       }
@@ -394,7 +394,7 @@
       "rtl": {
         "direction": "input",
         "width": "1",
-        "file": "C:\\Users\\PC\\.codex\\worktrees\\4ace\\VLSIT_OPEN_IP_CORE\\025_DVP_Controller\\rtl\\csr\\m_vlsit_csr_dvp.sv",
+        "file": "tools/.codex/worktrees/4ace/VLSIT_OPEN_IP_CORE/025_DVP_Controller/rtl/csr/m_vlsit_csr_dvp.sv",
         "line": 53,
         "module": "m_vlsit_csr_dvp"
       }
@@ -406,7 +406,7 @@
       "rtl": {
         "direction": "output",
         "width": "LPARA_DATA_W-1 - 0 + 1",
-        "file": "C:\\Users\\PC\\.codex\\worktrees\\4ace\\VLSIT_OPEN_IP_CORE\\025_DVP_Controller\\rtl\\csr\\m_vlsit_csr_dvp.sv",
+        "file": "tools/.codex/worktrees/4ace/VLSIT_OPEN_IP_CORE/025_DVP_Controller/rtl/csr/m_vlsit_csr_dvp.sv",
         "line": 49,
         "module": "m_vlsit_csr_dvp"
       }
@@ -418,7 +418,7 @@
       "rtl": {
         "direction": "output",
         "width": "1",
-        "file": "C:\\Users\\PC\\.codex\\worktrees\\4ace\\VLSIT_OPEN_IP_CORE\\025_DVP_Controller\\rtl\\csr\\m_vlsit_csr_dvp.sv",
+        "file": "tools/.codex/worktrees/4ace/VLSIT_OPEN_IP_CORE/025_DVP_Controller/rtl/csr/m_vlsit_csr_dvp.sv",
         "line": 47,
         "module": "m_vlsit_csr_dvp"
       }
@@ -430,7 +430,7 @@
       "rtl": {
         "direction": "output",
         "width": "1",
-        "file": "C:\\Users\\PC\\.codex\\worktrees\\4ace\\VLSIT_OPEN_IP_CORE\\025_DVP_Controller\\rtl\\csr\\m_vlsit_csr_dvp.sv",
+        "file": "tools/.codex/worktrees/4ace/VLSIT_OPEN_IP_CORE/025_DVP_Controller/rtl/csr/m_vlsit_csr_dvp.sv",
         "line": 48,
         "module": "m_vlsit_csr_dvp"
       }
@@ -442,7 +442,7 @@
       "rtl": {
         "direction": "output",
         "width": "1",
-        "file": "C:\\Users\\PC\\.codex\\worktrees\\4ace\\VLSIT_OPEN_IP_CORE\\025_DVP_Controller\\rtl\\csr\\m_vlsit_csr_dvp.sv",
+        "file": "tools/.codex/worktrees/4ace/VLSIT_OPEN_IP_CORE/025_DVP_Controller/rtl/csr/m_vlsit_csr_dvp.sv",
         "line": 61,
         "module": "m_vlsit_csr_dvp"
       }
@@ -454,7 +454,7 @@
       "rtl": {
         "direction": "output",
         "width": "1",
-        "file": "C:\\Users\\PC\\.codex\\worktrees\\4ace\\VLSIT_OPEN_IP_CORE\\025_DVP_Controller\\rtl\\csr\\m_vlsit_csr_dvp.sv",
+        "file": "tools/.codex/worktrees/4ace/VLSIT_OPEN_IP_CORE/025_DVP_Controller/rtl/csr/m_vlsit_csr_dvp.sv",
         "line": 60,
         "module": "m_vlsit_csr_dvp"
       }
@@ -466,7 +466,7 @@
       "rtl": {
         "direction": "output",
         "width": "1",
-        "file": "C:\\Users\\PC\\.codex\\worktrees\\4ace\\VLSIT_OPEN_IP_CORE\\025_DVP_Controller\\rtl\\csr\\m_vlsit_csr_dvp.sv",
+        "file": "tools/.codex/worktrees/4ace/VLSIT_OPEN_IP_CORE/025_DVP_Controller/rtl/csr/m_vlsit_csr_dvp.sv",
         "line": 70,
         "module": "m_vlsit_csr_dvp"
       }
@@ -478,7 +478,7 @@
       "rtl": {
         "direction": "output",
         "width": "32",
-        "file": "C:\\Users\\PC\\.codex\\worktrees\\4ace\\VLSIT_OPEN_IP_CORE\\025_DVP_Controller\\rtl\\csr\\m_vlsit_csr_dvp.sv",
+        "file": "tools/.codex/worktrees/4ace/VLSIT_OPEN_IP_CORE/025_DVP_Controller/rtl/csr/m_vlsit_csr_dvp.sv",
         "line": 67,
         "module": "m_vlsit_csr_dvp"
       }
@@ -490,7 +490,7 @@
       "rtl": {
         "direction": "output",
         "width": "32",
-        "file": "C:\\Users\\PC\\.codex\\worktrees\\4ace\\VLSIT_OPEN_IP_CORE\\025_DVP_Controller\\rtl\\csr\\m_vlsit_csr_dvp.sv",
+        "file": "tools/.codex/worktrees/4ace/VLSIT_OPEN_IP_CORE/025_DVP_Controller/rtl/csr/m_vlsit_csr_dvp.sv",
         "line": 64,
         "module": "m_vlsit_csr_dvp"
       }

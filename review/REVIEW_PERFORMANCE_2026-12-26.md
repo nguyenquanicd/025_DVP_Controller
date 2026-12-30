@@ -91,7 +91,7 @@ If the target is well above these rates (for example 720p30 YUV422, about 55 Mby
 - The real APB clock, DMA type, watermark and memory latency were not supplied, so the match with 10 MHz is a consistent explanation, not a proof for that board.
 - Only continuous mode, 8-bit, rising edge was simulated. Gated mode uses the same request FSM and additionally needs `f_APB >= 4 x f_PIX`.
 - The trial FSM fix exists only as a scratch copy. It has not been through lint, formal or the regression. Packing was calculated, not simulated.
-- Test files: `C:\AIUsage\sessions\2026-12-26_dvp-perf-review` (`scripts\tb_rate.sv`, `scripts\sweep.py`, `output\sweep.csv`, `output\extra.txt`).
+- Test files: `work/` (`scripts\tb_rate.sv`, `scripts\sweep.py`, `output\sweep.csv`, `output\extra.txt`).
 
 ## 8. First implementation (2026-12-26, HDS v0.4) - replaced, see section 10
 

@@ -22,15 +22,15 @@ IP = os.path.dirname(VER)
 RTL = os.path.join(IP, 'rtl')
 ENVD = os.path.join(VER, 'env')
 TOOLS = {
-    'verilator': r'C:\Tools\oss-cad-suite\bin\verilator_bin.exe',
-    'gxx_dir': r'C:\Users\PC\Tools\msys64\ucrt64\bin',
-    'msys_usr': r'C:\Users\PC\Tools\msys64\usr\bin',
-    'oss_bin': r'C:\Tools\oss-cad-suite\bin',
-    'oss_lib': r'C:\Tools\oss-cad-suite\lib',
-    'verilator_root': r'C:\Tools\oss-cad-suite\share\verilator',
+    'verilator': r'tools/oss-cad-suite/bin/verilator_bin.exe',
+    'gxx_dir': r'tools/msys64\ucrt64\bin',
+    'msys_usr': r'tools/msys64\usr\bin',
+    'oss_bin': r'tools/oss-cad-suite/bin',
+    'oss_lib': r'tools/oss-cad-suite/lib',
+    'verilator_root': r'tools/oss-cad-suite/share/verilator',
 }
 # the MSYS2 compiler of this machine: the first location that exists
-for _m in (r'C:\Users\PC\Tools\msys64', r'C:\msys64'):
+for _m in (r'tools/msys64', r'msys64'):
     if os.path.exists(os.path.join(_m, 'ucrt64', 'bin', 'g++.exe')):
         TOOLS.update(gxx_dir=os.path.join(_m, 'ucrt64', 'bin'), msys_usr=os.path.join(_m, 'usr', 'bin'))
 ENV_KEYS = ('SystemRoot', 'TEMP', 'TMP', 'USERPROFILE', 'COMSPEC')
@@ -87,7 +87,7 @@ SCOPE_PORTS = {'i_clk_apb', 'i_rst_n_sys', 'i_clk_dvp', 'i_dvp_data', 'i_dvp_vsy
 
 def tool_env():
     env = {k: os.environ[k] for k in ENV_KEYS if k in os.environ}
-    env['PATH'] = os.pathsep.join([TOOLS['gxx_dir'], TOOLS['msys_usr'], TOOLS['oss_bin'], TOOLS['oss_lib'], os.path.join(env.get('SystemRoot', r'C:\Windows'), 'System32')])
+    env['PATH'] = os.pathsep.join([TOOLS['gxx_dir'], TOOLS['msys_usr'], TOOLS['oss_bin'], TOOLS['oss_lib'], os.path.join(env.get('SystemRoot', r'Windows'), 'System32')])
     env['VERILATOR_ROOT'] = TOOLS['verilator_root']
     return env
 

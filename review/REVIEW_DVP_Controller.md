@@ -33,7 +33,7 @@ Labels: `FACT` is read from the specification, a standard or a dated source; `IN
 
 ### 1.2 Gate / Cổng
 
-`RESULT: PASS, 31 finding(s), written C:\HQuan\102_MyGithub\VLSIT_OPEN_IP_CORE\025_DVP_Controller\review\reference\gate_metrics.json`; audit sample 4 of 31 findings, false positive 0 of 4, false negative 0 of 4 (section 21). Review list confirmed by the user on 2026-11-22: all 18 chapters, approved HDS, web search for the market chapter.
+`RESULT: PASS, 31 finding(s), written review/reference/gate_metrics.json`; audit sample 4 of 31 findings, false positive 0 of 4, false negative 0 of 4 (section 21). Review list confirmed by the user on 2026-11-22: all 18 chapters, approved HDS, web search for the market chapter.
 
 ## 2. Scorecard / Bảng điểm
 
@@ -386,7 +386,7 @@ Registers (workbook `VLSIT_DVP_CONTROLLER_CSR.json`): `dvp_version` 0x0, `dvp_ct
 | ID | Severity | Locator | Statement (EN) | Phát hiện (VI) | Action |
 |---|---|---|---|---|---|
 | F-027 | Minor | Purpose block (line 17), §22 (lines 2230-2243), link at line 2232 | FACT: line 17 still says "Replace every angle-bracket placeholder", §22 is titled "References used to shape this template" and lists Arm and Synopsys pages unrelated to the DVP design, and its link to #21-normative-references points to a section that does not exist (the normative references are §2.1, §21 is the glossary). | FACT: dòng 17 vẫn ghi hãy thay mọi placeholder, §22 có tiêu đề các tham chiếu định hình template và liệt kê các trang Arm, Synopsys không liên quan thiết kế DVP, và link tới #21-normative-references trỏ tới mục không tồn tại (tham chiếu chuẩn là §2.1, §21 là glossary). | Remove template residue from the HDS |
-| F-028 | Minor | Front matter (lines 1-11), IP README, §20 DEC order (lines 2188-2196), REF-003 (line 90) | FACT: the front matter says version 0.2 and status Draft while the IP README calls this package the "approved" HDS, a baseline HDS of the same name remains in spec/ with different content, DEC-017 appears before DEC-014, and REF-003 and the naming rule cite C:\Users\PC\.codex paths. | FACT: front matter ghi version 0.2 và status Draft trong khi README của IP gọi gói này là HDS approved, một HDS baseline cùng tên vẫn nằm trong spec/ với nội dung khác, DEC-017 đứng trước DEC-014, và REF-003 cùng naming rule dẫn tới đường dẫn C:\Users\PC\.codex. | Align front matter, archive the baseline, sort DEC |
+| F-028 | Minor | Front matter (lines 1-11), IP README, §20 DEC order (lines 2188-2196), REF-003 (line 90) | FACT: the front matter says version 0.2 and status Draft while the IP README calls this package the "approved" HDS, a baseline HDS of the same name remains in spec/ with different content, DEC-017 appears before DEC-014, and REF-003 and the naming rule cite tools/.codex paths. | FACT: front matter ghi version 0.2 và status Draft trong khi README của IP gọi gói này là HDS approved, một HDS baseline cùng tên vẫn nằm trong spec/ với nội dung khác, DEC-017 đứng trước DEC-014, và REF-003 cùng naming rule dẫn tới đường dẫn tools/.codex. | Align front matter, archive the baseline, sort DEC |
 
 
 **Score / Điểm:** 4 of 5 for `documentation`. Stable IDs, a decision log and a gap scan; only template residue and version alignment (F-027, F-028) are Minor.
@@ -505,8 +505,8 @@ Also read: the folder tree (all files listed), `spec/rtl_generation_2026-11-22/R
 
 ### 21.3 Gate / Cổng
 
-- `RESULT: PASS, 31 finding(s), written C:\HQuan\102_MyGithub\VLSIT_OPEN_IP_CORE\025_DVP_Controller\review\reference\gate_metrics.json`
-- `RESULT: 31 finding(s) in 17 group(s), written C:\HQuan\102_MyGithub\VLSIT_OPEN_IP_CORE\025_DVP_Controller\review\reference\root_cause_groups.json`
+- `RESULT: PASS, 31 finding(s), written review/reference/gate_metrics.json`
+- `RESULT: 31 finding(s) in 17 group(s), written review/reference/root_cause_groups.json`
 - Waiver usage: 1 of 10 (F-023; owner SoC architect; invalidation condition recorded in `reference/spec_review_2026-11-22/vlsit_spec_2026-11-22.md`).
 - Deep analysis: 31 of 31 findings traced against the cited text, at most 4 per root-cause group (limit 10), none aggregated, so no further analysis needs the user approval of rule R-022.
 
