@@ -14,13 +14,16 @@ multiclock off
 timeout 7200
 
 [engines]
-smtbmc z3
+bmc: smtbmc bitwuzla
+prove: smtbmc z3
+cover: smtbmc z3
 
 [script]
 read -formal -DVLSIT_SYNTHESIS -sv VLSIT_CELL_TIEH.sv
 read -formal -DVLSIT_SYNTHESIS -sv VLSIT_CELL_TIEL.sv
 read -formal -DVLSIT_SYNTHESIS -sv VLSIT_CELL_CKINV.sv
 read -formal -DVLSIT_SYNTHESIS -sv VLSIT_CELL_CKMUX2.sv
+read -formal -DVLSIT_SYNTHESIS -sv VLSIT_CELL_MUX2.sv
 read -formal -DVLSIT_SYNTHESIS -sv VLSIT_CELL_SYNC_DFF_RN.sv
 read -formal -DVLSIT_SYNTHESIS -sv VLSIT_CELL_SYNC_DFF_SN.sv
 read -formal -DVLSIT_SYNTHESIS -sv VLSIT_CELL_SYNC_2FF_RN.sv
@@ -33,6 +36,7 @@ read -formal -DVLSIT_SYNTHESIS -sv m_vlsit_afifo_cell_sync.sv
 read -formal -DVLSIT_SYNTHESIS -sv m_vlsit_tie.sv
 read -formal -DVLSIT_SYNTHESIS -sv m_vlsit_event_sync.sv
 read -formal -DVLSIT_SYNTHESIS -sv m_vlsit_rst_sync.sv
+read -formal -DVLSIT_SYNTHESIS -sv m_vlsit_rst_sync_scan.sv
 read -formal -DVLSIT_SYNTHESIS -sv m_vlsit_afifo_sync.sv
 read -formal -DVLSIT_SYNTHESIS -sv m_dvp_gate_bridge.sv
 read -formal -DVLSIT_SYNTHESIS -sv m_dvp_fifo_wr.sv
@@ -61,6 +65,7 @@ prep -top f_flush
 ../../../../000_Common/rtl_cells/VLSIT_CELL_TIEL.sv
 ../../../../000_Common/rtl_cells/VLSIT_CELL_CKINV.sv
 ../../../../000_Common/rtl_cells/VLSIT_CELL_CKMUX2.sv
+../../../../000_Common/rtl_cells/VLSIT_CELL_MUX2.sv
 ../../../../000_Common/rtl_cells/VLSIT_CELL_SYNC_DFF_RN.sv
 ../../../../000_Common/rtl_cells/VLSIT_CELL_SYNC_DFF_SN.sv
 ../../../../000_Common/rtl_cells/VLSIT_CELL_SYNC_2FF_RN.sv
@@ -73,6 +78,7 @@ prep -top f_flush
 ../../../../000_Common/rtl_lib/m_vlsit_tie.sv
 ../../../../000_Common/rtl_lib/m_vlsit_event_sync.sv
 ../../../../000_Common/rtl_lib/m_vlsit_rst_sync.sv
+../../../../000_Common/rtl_lib/m_vlsit_rst_sync_scan.sv
 ../../../../001_AsyncGrayFIFO/rtl/m_vlsit_afifo_sync.sv
 ../../../rtl/m_dvp_gate_bridge.sv
 ../../../rtl/m_dvp_fifo_wr.sv

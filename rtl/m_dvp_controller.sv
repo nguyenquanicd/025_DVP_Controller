@@ -5,7 +5,8 @@
  * AI Flow Page : https://github.com/nguyenquanicd/VLSIT_RTL_Generator_AI_Model
  * Date         : 2026-11-22
  * Description  : Structural DVP controller top for the continuous-PCLK and gated-valid-pixel modes,
- *                which share one pixel FIFO. Implements REQ-IF-001..008, DEC-012, DEC-018, DEC-040.
+ *                which share one pixel FIFO. Implements REQ-IF-001..008, DEC-012, DEC-018, DEC-040,
+ *                DEC-051.
  */
 `timescale 1ns/1ps
 
@@ -66,7 +67,10 @@ module m_dvp_controller #(
   output logic                       o_dma_req,
 
   // Interrupt request, active high and level, in CLK-APB
-  output logic                       o_int_dvp
+  output logic                       o_int_dvp,
+
+  // Scan mode, static: 0 in function mode, 1 in the scan test (DEC-051)
+  input  wire                        i_scan_mode
 );
 
   // Elaboration-time parameter legality (REQ-PARAM-001, ERR-006): an unsupported value is reported
@@ -116,16 +120,18 @@ module m_dvp_controller #(
   logic w_capture_quiescent;
 
   // APB-local reset release for the generated CSR, APB endpoint and gated-mode launch reset.
-  m_vlsit_rst_sync u_rst_sync_apb (
+  m_vlsit_rst_sync_scan u_rst_sync_apb (
     .i_clk_dst   (i_clk_apb),
     .i_rst_n_src (i_rst_n_sys),
+    .i_scan_mode (i_scan_mode),
     .o_rst_n_dst (w_rst_n_apb)
   );
 
   // PCLK-local reset release for continuous capture and the asynchronous FIFO write side.
-  m_vlsit_rst_sync u_rst_sync_dvp (
+  m_vlsit_rst_sync_scan u_rst_sync_dvp (
     .i_clk_dst   (i_clk_dvp),
     .i_rst_n_src (i_rst_n_sys),
+    .i_scan_mode (i_scan_mode),
     .o_rst_n_dst (w_rst_n_dvp)
   );
 
@@ -164,6 +170,7 @@ module m_dvp_controller #(
     .i_clk_apb            (i_clk_apb),
     .i_rst_n_apb          (w_rst_n_apb),
     .i_clk_dvp            (i_clk_dvp),
+    .i_scan_mode          (i_scan_mode),
     .i_dvp_vsync           (i_dvp_vsync),
     .i_afifo_wr_en         (w_afifo_wr_en),
     .i_afifo_wr_data       (w_afifo_wr_data),

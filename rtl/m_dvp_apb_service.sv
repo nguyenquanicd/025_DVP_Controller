@@ -41,8 +41,9 @@ module m_dvp_apb_service #(
   input  wire                    i_clk_apb,
   input  wire                    i_rst_n_apb,
 
-  // Sensor clock
+  // Sensor clock and static scan mode
   input  wire                    i_clk_dvp,
+  input  wire                    i_scan_mode,
 
   // Sensor and capture-path status/data
   input  wire                    i_dvp_vsync,
@@ -305,6 +306,7 @@ module m_dvp_apb_service #(
     .i_clk_dvp           (i_clk_dvp),
     .i_capture_en        (w_capture_en),
     .i_pclk_mode         (o_pclk_mode),
+    .i_scan_mode         (i_scan_mode),
     .i_pack_en           (w_pack_en),
     .i_pad_en            (w_pad_en),
     .i_drop_en           (w_drop_en),

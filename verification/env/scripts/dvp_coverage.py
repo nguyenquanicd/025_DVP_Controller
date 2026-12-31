@@ -15,7 +15,7 @@ import dvp_regress as R
 import dvp_camera as CAM
 
 BRANCH_KINDS = {'if', 'else', 'elsif', 'case', 'cond', 'branch'}
-CONFIGS = ['base', 'w10e1v0', 'f_d8', 'f_d32', 'f_d64', 'f_w10', 'f_w12', 'cam_pulp', 'cam_elphel12']
+CONFIGS = ['base', 'w10e1v0', 'f_d8', 'f_d32', 'f_d64', 'f_w10', 'f_w12', 'scan', 'cam_pulp', 'cam_elphel12']
 EXCL = os.path.join(R.ENVD, 'config', 'coverage_exclusions.csv')
 
 
@@ -25,7 +25,7 @@ def parse_dat(path, pts):
             continue
         body, _, count = line[3:].rpartition("' ")
         kv = dict(i.split('\x02', 1) for i in body.split('\x01') if '\x02' in i)
-        inst = re.sub(r'^(TOP\.)?tb_dvp_(controller|frame|camera)', 'tb', kv.get('h', ''))
+        inst = re.sub(r'^(TOP\.)?tb_dvp_(controller|frame|camera|scan)', 'tb', kv.get('h', ''))
         page = kv.get('page', '').split('/')[0]
         key = (os.path.basename(kv.get('f', '?').replace('\\', '/')), int(kv.get('l', '0') or 0), int(kv.get('n', '0') or 0), page, kv.get('o', ''), inst, kv.get('S', ''))
         pts[key] = pts.get(key, 0) + int(count)

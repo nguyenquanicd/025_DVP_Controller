@@ -127,6 +127,7 @@ This revision includes decisions confirmed through 2026-12-26. The fixed workloa
 | REQ-FUNC-002 | Each elaborated configuration shall use compile-time-selected data width, PCLK sampling edge, and VSYNC/HREF active polarity; these profile settings shall not change at runtime. | User answer 2026-11-21/22 | All supported profiles | Parameter sweep, elaboration, and capture simulation |
 | REQ-FUNC-003 | The capture path shall preserve FIFO ordering. When full, it shall drop the newest sample, preserve unread entries, and set sticky W1C overflow status (with `drop_en` REQ-FUNC-013 also applies); a new event wins over a simultaneous clear. | User decision 2026-11-22; DEC-010, DEC-023, DEC-040 | Both PCLK modes | Overflow/full boundary test; verify no overwrite and set-dominant clear |
 | REQ-PARAM-001 | PARA_FIFO_DEPTH shall be 8, 16, 32 or 64 pixels, default 32, for the FIFO that both modes share. | User decision 2026-11-22 (power of two); DEC-040, DEC-042 | All configurations | Parameter legality and depth-boundary elaboration |
+| REQ-DFT-001 | With `i_scan_mode` = 1 the FIFO write clock shall be `i_clk_apb` and every local reset shall equal `i_rst_n_sys`, whatever the internal flops hold. With `i_scan_mode` = 0 the function shall be the same as without this input. | User approval, 2026-12-30; DEC-051 | Scan test | Directed simulation; netlist equivalence with the input at 0 |
 | REQ-IF-001 | The controller shall expose one APB4 interface for control/status and system-DMA sample reads. One successful read from the sample-data endpoint shall return one FIFO word (one DVP sample, or a packed word per REQ-FUNC-011) and remove exactly that word from the FIFO. | User answer 2026-11-21; REF-001 | APB4 data path | APB protocol simulation and FIFO data-order scoreboard |
 | REQ-IF-002 | For a read of the sample-data endpoint, the Completer shall hold PREADY LOW while the FIFO is empty and the configured timeout has not expired. It shall pop exactly one entry only when the APB read completes successfully. | User answer 2026-11-21; REF-001 sections 3.1 and 3.4 | APB4 data path | Empty-to-nonempty completion and timed-out read simulations; no pop on error |
 | REQ-IF-003 | The top-level DVP inputs shall be PCLK, parameter-width data, VSYNC, and HREF; VSYNC marks frame start, HREF is a level qualifier, and no independent HSYNC or embedded-code parser is required. In continuous mode, active VSYNC shall overlap at least one selected PCLK edge. In gated mode, each selected PCLK sample edge while HREF is active denotes one valid pixel, and the sensor shall provide no PCLK edge during active VSYNC or during an HREF-high gap with no valid pixel. | User decision 2026-11-22 | All profiles | Port/profile checks and mode-specific capture waveform |
@@ -179,7 +180,7 @@ The FIFO stores one pixel per entry in every mode, so no storage is spent on pac
 | `m_dvp_fifo_wr` | Write pointer, full check, padding to a word or batch, frame drop after an overflow, writer-idle level | Pixel stream, frame start, stop level, modes, synchronized read pointer; memory write port | Selected write clock | Write pointer, batch position, pad and skip flags |
 | `m_dvp_fifo_rd` | Read pointer, packing of the read word, occupancy in words, flush by reading, drained indication | Memory word, synchronized write pointer, read enable, flush request | CLK-APB | Read pointer, settling counter |
 | `m_dvp_gate_bridge` | Synchronize gated-mode VSYNC and pixel-valid toggle, detect the VSYNC active edge and both pixel-toggle transitions, and enqueue the stable held sample when APB frame/capture qualifiers are active | Raw VSYNC, PCLK data/toggle, APB capture control, frame state and FIFO write | CLK-APB; synchronizes inputs from VSYNC/PCLK | Two synchronizer chains, active-edge history and last-seen toggle |
-| Common cells | `m_vlsit_rst_sync`, `m_vlsit_event_sync`, `m_vlsit_afifo_sync`, `m_vlsit_afifo_cell_sync`, `m_vlsit_tie` and the clock multiplexer cell `VLSIT_CELL_CKMUX2`, all reused without modification | Resets, events, pointers, levels, constants, write clock | As connected | Synchronizer flops |
+| Common cells | `m_vlsit_rst_sync_scan`, `m_vlsit_event_sync`, `m_vlsit_afifo_sync`, `m_vlsit_afifo_cell_sync`, `m_vlsit_tie`, the clock multiplexer cell `VLSIT_CELL_CKMUX2` and the multiplexer cell `VLSIT_CELL_MUX2`, all reused without modification | Resets, events, pointers, levels, constants, write clock | As connected | Synchronizer flops |
 | `m_dvp_apb_decode` | Decode CSR, FIFO_DATA, endpoint alignment and unmapped accesses | APB4 request; CSR/data selects and response mux | CLK-APB | Address and response selection |
 | `m_vlsit_csr_dvp` | Generated control/status CSR block, including the software-configured DMA watermark | Decoded APB4 CSR request and hardware status/events | CLK-APB | Workbook-defined CSR fields |
 | `m_dvp_apb_data` | Wait for a FIFO word or the timeout; return one word and pop it once, only on success | Decoded FIFO_DATA APB access and selected FIFO read interface | CLK-APB | Empty timeout counter and held response |
@@ -360,7 +361,7 @@ The FIFO stores one pixel per entry in every mode, so no storage is spent on pac
       "name": "APB clock and common reset",
       "category": "clock/reset",
       "active": "SoC -> controller",
-      "signals": "i_clk_apb, i_rst_n_sys"
+      "signals": "i_clk_apb, i_rst_n_sys, i_scan_mode"
     },
     {
       "id": "REQ",
@@ -451,6 +452,7 @@ The selected APB4 profile is 32-bit data, 16-bit address, PSTRB[3:0], PPROT[2:0]
 | i_dma_ack | Input | 1 | Acknowledge DMA batch request | CLK-APB | Pulse, one APB cycle | Active-high | Acknowledges request only; does not pop data; may be given before, during or after the reads of the batch |
 | o_dma_req | Output | 1 | Request DMA service | CLK-APB | Level request | Active-high | Zero watermark disables; holds until ACK, then returns after the batch was read if another batch is ready |
 | o_int_dvp | Output | 1 | Combined interrupt | CLK-APB | Level | Active-high; low in reset; registered | High while a bit of `dvp_fifo_sts` [9:3] and its enable in `dvp_irq_en` are both set |
+| i_scan_mode | Input | 1 | Scan mode of the SoC DFT flow | Static | Level | 1 in the scan test, 0 in function mode | Change only while `i_rst_n_sys` is low; tie to 0 in functional simulation and when the SoC has no scan |
 
 Internal CSR, FIFO-control and status signals are not top-level ports; document them in the CSR workbook and block diagram.
 
@@ -516,7 +518,7 @@ DMA notification continues to use o_dma_req. Register fields are defined in the 
 | CLK-APB | i_clk_apb, SoC supplied | Rising | Target 600 MHz (DEC-048); gated mode VSYNC pulse >=4 periods | Asynchronous to CLK-DVP | i_rst_n_sys; local synchronous release | CSR, APB, gated-mode bridge, FIFO read side and DMA handshake; FIFO write side in gated mode |
 | CLK-DVP | i_clk_dvp, camera supplied | PARA_DVP_SAMPLE_EDGE selects rising or falling | Target 600 MHz in continuous mode (DEC-048); in gated mode at most a quarter of CLK-APB minus margin, below 150 MHz | Asynchronous to CLK-APB; may stop in gated mode | i_rst_n_sys; local synchronous release when PCLK edges occur | FIFO write side in continuous mode; sample register and toggle source in gated mode |
 
-The FIFO write clock is an internal clock, CLK-WR, at the output of `VLSIT_CELL_CKMUX2`: `i_clk_dvp` in continuous mode and `i_clk_apb` in gated mode. The select is a register that changes only in the middle of an eight-cycle FIFO reset, so a glitch of the multiplexer cannot reach a flop that is out of reset, and the write-side reset is released by two flops on the new clock.
+The FIFO write clock is an internal clock, CLK-WR, at the output of `VLSIT_CELL_CKMUX2`: `i_clk_dvp` in continuous mode and `i_clk_apb` in gated mode. The select is a register that changes only in the middle of an eight-cycle FIFO reset, so a glitch of the multiplexer cannot reach a flop that is out of reset, and the write-side reset is released by two flops on the new clock. With `i_scan_mode` = 1 the select is forced to `i_clk_apb` and the synchronized local resets are bypassed (Section 16).
 
 The system DMA requester and i_dma_ack are synchronous to CLK-APB by design decision confirmed on 2026-11-21. A DMA running on another clock requires a system-side CDC bridge; it is outside this IP interface.
 
@@ -796,7 +798,7 @@ The user confirmed the original 15-waveform plan on 2026-11-21, added two mode-s
 | WF-002 | OP-001 configure/start and OP-005 stop | CSR write success and partial-strobe error | APB controls/address/data/strobes/responses, capture enable | [SVG](figures/waveforms/wf002_csr_apb_success_and_error.svg) | 2026-11-21 |
 | WF-003 | OP-003 FIFO-data APB read | Successful back-to-back reads | APB controls/data, FIFO empty/pop, PREADY/PSLVERR | [SVG](figures/waveforms/wf003_fifo_back_to_back_reads.svg) | 2026-11-21 |
 | WF-004 | OP-003 FIFO-data APB read | Sample arrives on timeout terminal decision cycle | APB controls/data, timeout count, FIFO empty/valid/pop | [SVG](figures/waveforms/wf004_empty_read_data_on_terminal_cycle.svg) | 2026-11-21 |
-| WF-005 | OP-004 DMA batch notification | Watermark crossing, ACK, batch of WM reads, next request with the level still at the watermark | FIFO level/watermark, dma_req/ack, APB read/pop | [SVG](figures/waveforms/wf005_dma_watermark_ack_and_rearm.svg) | Redrawn 2026-12-26 for DEC-035, not yet confirmed (earlier view confirmed 2026-11-21) |
+| WF-005 | OP-004 DMA batch notification | Watermark crossing, ACK, batch of WM reads, next request with the level still at the watermark | FIFO level/watermark, dma_req/ack, APB read/pop | [SVG](figures/waveforms/wf005_dma_watermark_ack_and_rearm.svg) | Redrawn 2026-12-26 for DEC-035, confirmed by the user on 2026-12-30 |
 | WF-006 | OP-002 capture under overflow | Full FIFO rejects sample; sticky overflow is set and cleared | DVP qualifiers/data, FIFO full/write, overflow event, W1C status | [SVG](figures/waveforms/wf006_fifo_overflow_sticky_status.svg) | 2026-11-21 |
 | WF-007 | OP-006 coordinated reset/release | Reset aborts pending FIFO-data APB read; master retries | APB/DVP clocks, common/local reset release, APB response, FIFO pop | [SVG](figures/waveforms/wf007_reset_aborts_pending_apb_read.svg) | 2026-11-21 |
 | WF-008 | OP-003 FIFO-data endpoint error | Write to read-only endpoint; no FIFO mutation | APB write/address/response and FIFO pop/level | [SVG](figures/waveforms/wf008_fifo_endpoint_write_error.svg) | 2026-11-21 |
@@ -2430,7 +2432,7 @@ A FIFO read must never pop while empty or before APB transfer completion. A FIFO
 | PERF-002 | Sustained APB drain | $R_{PIX} \le N_{PIX}f_{APB}/(C_{WORD}+C_{REQ}/WM)$, with $N_{PIX}$ pixels per word, $C_{WORD}$ APB cycles per word including the DMA write, and $C_{REQ}$ request latency per batch | Back-to-back APB reads | APB throughput simulation | CLK-APB target 600 MHz; bus contention pending |
 | PERF-003 | Maximum supported service stall | FIFO depth in pixels covers peak valid-pixel rate x maximum DMA stall, plus one batch and margin | Integrator-defined workload | Bounded-stall simulation and occupancy analysis | Size PARA_FIFO_DEPTH per formula below |
 | PPA-001 | Maximum frequency | CLK-APB 600 MHz; CLK-DVP 600 MHz in continuous mode (user targets, 2026-12-29) | Library and corner still to be selected | STA with `sdc/dvp_controller.sdc` | Not verified. Estimate without a library: longest CLK-APB path 70 FO4, hardest path to the APB outputs 49 FO4, see below |
-| PPA-002 | Area | At most 5.5 % above (5 % before DEC-050) the design before the change (6593 gate equivalents at depth 8) with the default parameters | Generic gates, NAND2 = 1, no technology library | Yosys area report, table below | 6935 at depth 32 (+5.2 %). Depth 64 exceeds the limit; accepted by the user on 2026-12-29 (DEC-049). Library synthesis open |
+| PPA-002 | Area | At most 5.5 % above (5 % before DEC-050) the design before the change (6593 gate equivalents at depth 8) with the default parameters | Generic gates, NAND2 = 1, no technology library | Yosys area report, table below | 6944 at depth 32 (+5.3 %). Depth 64 exceeds the limit; accepted by the user on 2026-12-29 (DEC-049). Library synthesis open |
 | PPA-003 | Dynamic/leakage power | Measure at selected frame rate and switching activity | Named modes/corner | Power analysis | No target supplied |
 | PERF-004 | APB FIFO read latency | Minimum two APB cycles when data is available, plus implemented waits | No interconnect wait | APB simulation | Defined by APB endpoint implementation |
 
@@ -2468,14 +2470,14 @@ A shortage of DMA bandwidth always loses pixels, because the sensor cannot be pa
 
 The timing at 600 MHz is an estimate, because no cell library is selected. With 40 % of the period used outside the IP, the hardest path to `o_pready` needs a process with an FO4 delay of about 18 ps in the slow corner; the longest internal path needs about 22 ps. The numbers and the method are in the [timing review](../cdc/CDC_TIMING_REVIEW_2026-12-29.md).
 
-**Area.** Generic gate equivalents (NAND2 = 1) from Yosys, 8-bit build, without a technology library. The reference is the design before this change with its default depth of 8. The interrupt events and the frame status added 485 gate equivalents to version 0.5; the default depth has 20 gate equivalents left below the limit of 6955.
+**Area.** Generic gate equivalents (NAND2 = 1) from Yosys, 8-bit build, without a technology library. The reference is the design before this change with its default depth of 8. The interrupt events and the frame status added 485 gate equivalents to version 0.5; the default depth has 11 gate equivalents left below the limit of 6955. The scan input costs 9 of them.
 
 | Design | Gate equivalents | Against the reference |
 |---|---|---|
 | Reference, depth 8 | 6593 | - |
-| This version, depth 16 | 5410 | -17.9 % |
-| This version, depth 32 (default) | 6935 | +5.2 % |
-| This version, depth 64 | 9898 | +50.1 % |
+| This version, depth 16 | 5426 | -17.7 % |
+| This version, depth 32 (default) | 6944 | +5.3 % |
+| This version, depth 64 | 9902 | +50.2 % |
 
 ## 14. RTL implementation contract
 
@@ -2499,7 +2501,7 @@ RTL shall follow VLSIT RTL Design Rules v2 (REF-003), IEEE 1800-2017 synthesizab
 | m_dvp_apb_data | FIFO_DATA read endpoint with empty timeout and exactly-once pop | m_dvp_apb_service / u_apb_data | CLK-APB | Synthesizable |
 | m_dvp_dma_req | Batch REQ/ACK controller: requests at the watermark and counts the reads of the batch | m_dvp_apb_service / u_dma_req | CLK-APB | Synthesizable |
 
-Common modules reused without modification: `m_vlsit_rst_sync` (reset release per clock), `m_vlsit_tie` (fixed CSR tie-offs), `m_vlsit_event_sync` (frame start, overflow and frame end to APB), `m_vlsit_afifo_sync` and `m_vlsit_afifo_cell_sync` (pointer and level synchronizers), and the cell `VLSIT_CELL_CKMUX2` (write clock). `VLSIT_CELL_CKMUX2` shall be mapped to a clock-tree multiplexer of the library.
+Common modules reused without modification: `m_vlsit_rst_sync_scan` (reset release per clock with scan bypass), `m_vlsit_tie` (fixed CSR tie-offs), `m_vlsit_event_sync` (frame start, overflow and frame end to APB), `m_vlsit_afifo_sync` and `m_vlsit_afifo_cell_sync` (pointer and level synchronizers), and the cells `VLSIT_CELL_CKMUX2` (write clock) and `VLSIT_CELL_MUX2` (FIFO reset in scan). `VLSIT_CELL_CKMUX2` shall be mapped to a clock-tree multiplexer of the library.
 
 This version records the approved hierarchy and common-module reuse used for RTL generation. Shared helper modules remain external dependencies and are not copied or modified by this IP.
 
@@ -2570,6 +2572,7 @@ Use a sensor-side DVP driver, APB4 requester, DMA REQ/ACK driver and independent
 | TEST-023 | REQ-FUNC-005, REQ-FUNC-006, REQ-FUNC-012, REQ-FUNC-013 | Frames from two public camera models drive the DVP pins; the image read by the DMA equals the image of the model | Simulation with independent sensor models | Both modes; 8, 10 and 12 bits |
 | TEST-024 | REQ-IF-009, ERR-008 | Good, damaged and empty frames in random order with a handler that is 1 to 5 frames late: history, empty flag, count and `err` equal the list of sent frames | Constrained-random simulation | Both modes; five builds |
 | TEST-025 | REQ-IF-009 | Software reads word by word: `done`, `stop` and the interrupt stay low while a word is left and are set after the last word, with and without packing and padding, frame end by VSYNC or by stop | Directed-random simulation; bounded formal proof that `done` is never early and never missing | Both modes; five builds |
+| TEST-026 | REQ-DFT-001 | Random values in the clock-select flop and the FIFO reset flop imitate a scan shift: the write clock stays CLK-APB, every local reset follows the pin without a clock edge; afterwards function mode works again | Directed simulation (`tb_dvp_scan`, the only bench that drives `i_scan_mode`) | 8 bits, depth 8 |
 
 ### 15.3 Assertions and coverage
 
@@ -2596,8 +2599,8 @@ Use a sensor-side DVP driver, APB4 requester, DMA REQ/ACK driver and independent
 
 | Topic | Requirement / assumption | Status |
 |---|---|---|
-| Scan architecture and eligibility | Follow SoC DFT methodology; no dedicated scan port selected | Integration TBD |
-| Test clocks and reset | Use SoC test/reset architecture; preserve both clock domains. The write-clock multiplexer select is a functional flop: the SoC DFT flow shall give scan a controlled FIFO write clock and reset | Integration TBD |
+| Scan architecture and eligibility | Follow SoC DFT methodology. The input `i_scan_mode` is provided (DEC-051); scan-enable and scan data pins are added by the DFT flow | Port implemented; scan insertion at integration |
+| Test clocks and reset | With `i_scan_mode` = 1 the FIFO write clock is `i_clk_apb`, and the APB, PCLK, FIFO and write-side resets equal `i_rst_n_sys`. Two scan clocks remain, `i_clk_apb` and `i_clk_dvp`. With PARA_DVP_SAMPLE_EDGE = 1, 22 flops (8 bits) use the falling edge of `i_clk_dvp` and need their own chain segment or a lock-up cell | Implemented (REQ-DFT-001) |
 | Test-mode entry/exit | Disable capture and coherently initialize FIFO before functional mode | Proposed integration constraint |
 | MBIST / memory test | If hard SRAM selected, use its qualified MBIST/test wrapper | Depends on macro |
 | Test access / wrappers | No standalone test access port in scope | SoC integration |
@@ -2637,7 +2640,7 @@ Use a sensor-side DVP driver, APB4 requester, DMA REQ/ACK driver and independent
 | EXC-003 | Bundled gated-pixel payload from the PCLK holding register to the FIFO memory input | Do not false-path this bus; constrain maximum delay so the payload settles before the APB write edge, including clock phase, setup/hold and uncertainty. The value must fit within the guaranteed synchronizer/write latency under REQ-PERF-001. | Exact endpoint and delay values are SoC STA/SDC sign-off inputs |
 | EXC-004 | Quasi-static configuration (`pack_en`, `pad_en`, `drop_en`, watermark) from CLK-APB into CLK-WR | Changes only while the FIFO is in reset or drained and capture is off (CDC-008) | Endpoints to be listed by SoC STA; the watermark depends on the software rule of Section 10.9 |
 
-This draft authorizes no broad false paths, multicycle paths, disabled arcs or case analysis. The FIFO_DATA read path runs from the memory flops through the word and lane selection to `o_prdata` without a register; include it in the APB output budget. Every exception must identify exact endpoints and retain a CDC proof obligation.
+This draft authorizes no broad false paths, multicycle paths or disabled arcs. The only case analysis is `i_scan_mode` = 0 for the functional mode; the scan mode needs its own constraints from the DFT flow. The FIFO_DATA read path runs from the memory flops through the word and lane selection to `o_prdata` without a register; include it in the APB output budget. Every exception must identify exact endpoints and retain a CDC proof obligation.
 
 ### 17.2 Physical assumptions
 
@@ -2672,6 +2675,7 @@ This draft authorizes no broad false paths, multicycle paths, disabled arcs or c
 | REQ-FUNC-002 | m_dvp_capture | TEST-001, TEST-002 | Edge/polarity/sync sweep | Approved profiles |
 | REQ-FUNC-003 | m_dvp_capture, m_dvp_fifo_wr, m_dvp_fifo_rd | TEST-002, TEST-006, TEST-019 | Mode-specific scoreboard and bounded-stall test | Approved workload |
 | REQ-PARAM-001 | m_dvp_controller parameter check, m_dvp_buffer | TEST-001, TEST-006 | Elaboration and depth-boundary simulation | Depth 8, 16, 32, 64 |
+| REQ-DFT-001 | `m_dvp_controller`, `m_dvp_buffer` | TEST-026 | Scan-mode simulation; equivalence with the input at 0 | Scan test |
 | REQ-IF-001 | m_dvp_controller, m_dvp_apb_data | TEST-003 | APB monitor and FIFO scoreboard | APB4 |
 | REQ-IF-002 | m_dvp_apb_service FIFO-data endpoint | TEST-004 | Data-before-timeout wait simulation verifies PREADY and exactly one successful pop | APB4 |
 | REQ-IF-005 | m_dvp_apb_data | TEST-011 | Timeout-boundary simulation checks final-cycle PSLVERR and zero pop on error | APB4 |
@@ -2760,6 +2764,7 @@ Record assumptions, dependencies, and unresolved decisions below. Every TBD else
 | DEC-048 | Decision | The target frequency of CLK-APB and CLK-DVP is 600 MHz. | Continuous mode only for PCLK; gated mode stays below a quarter of CLK-APB (DEC-021). The timing is not verified, because no library is selected. | User decision, 2026-12-29. |
 | DEC-049 | Decision | `PARA_FIFO_DEPTH` = 64 is an accepted configuration although its area is about 50 % above the reference. | The area limit applies to the default depth of 32. | User decision, 2026-12-29. |
 | DEC-050 | Decision | The empty FIFO is detected by comparing the two Gray pointers instead of the occupancy, and the area limit of the default depth is raised from 5 % to 5.5 %. | Shortens the path to `o_prdata` and `o_pready` for the 600 MHz target. The behaviour does not change: both versions of `m_dvp_fifo_rd` are proven equal for all 12 combinations of depth and sample width, with `pack_en` changing only in the FIFO reset. | User approval, 2026-12-29. |
+| DEC-051 | Decision | A static input `i_scan_mode` selects `i_clk_apb` as the FIFO write clock and bypasses the local resets with `i_rst_n_sys`. It is tied to 0 in every functional simulation. | Without it, a scan shift would switch the clock of 309 flops and reset the chains. It reuses `m_vlsit_rst_sync_scan` of 000_Common. | User decision, 2026-12-30. |
 
 ## 21. Glossary
 

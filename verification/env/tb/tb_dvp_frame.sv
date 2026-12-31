@@ -37,7 +37,7 @@ module tb_dvp_frame;
     .o_pready(pready), .o_prdata(prdata), .o_pslverr(pslverr), .i_dma_ack(dma_ack), .o_dma_req(dma_req));
   assign irq = 1'b0;
 `else
-    .o_pready(pready), .o_prdata(prdata), .o_pslverr(pslverr), .i_dma_ack(dma_ack), .o_dma_req(dma_req), .o_int_dvp(irq));
+    .o_pready(pready), .o_prdata(prdata), .o_pslverr(pslverr), .i_dma_ack(dma_ack), .o_dma_req(dma_req), .o_int_dvp(irq), .i_scan_mode(1'b0));
 `endif
   dv_dvp_source #(.W(P_W), .EDGE(P_EDGE), .VS_ACT(P_VS), .HR_ACT(P_HR), .T_APB_NS(T_APB)) u_src (
     .o_clk(dvp_clk), .o_data(dvp_data), .o_vsync(dvp_vsync), .o_href(dvp_href));

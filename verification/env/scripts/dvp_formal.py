@@ -6,19 +6,20 @@ abstraction), f_flush (flush handshake, single-clock abstraction), f_csr (CSR ev
 Usage: python dvp_formal.py [--out DIR] [--root TREE]   (--root runs the same harnesses on another copy of the repository layout)
 """
 import argparse, json, os, re, shutil, subprocess, sys, tempfile, time
+import dvp_regress as R
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 VER = os.path.dirname(os.path.dirname(HERE))
 JOBS = [('f_apb_data', ['bmc', 'prove', 'cover']), ('f_dma_req', ['bmc', 'prove', 'cover']), ('f_ctrl', ['bmc', 'cover']), ('f_csr', ['bmc', 'prove', 'cover']), ('f_flush', ['cover', 'bmc'])]
-PATHS = [r'tools/oss-cad-suite/bin', r'tools/oss-cad-suite/lib', next((p for p in (r'tools/msys64\usr\bin', r'msys64/usr/bin') if os.path.isdir(p)), r'msys64/usr/bin')]
+PATHS = [R.TOOLS['oss_bin'], R.TOOLS['oss_lib'], R.TOOLS['msys_usr']]
 
 
 def run_job(formal_dir, name, task, work, log_path):
     env = {k: os.environ[k] for k in ('SystemRoot', 'TEMP', 'TMP', 'USERPROFILE', 'COMSPEC') if k in os.environ}
-    env['PATH'] = os.pathsep.join(PATHS + [os.path.join(env.get('SystemRoot', r'Windows'), 'System32')])
+    env['PATH'] = os.pathsep.join(PATHS + [os.path.join(os.environ['SystemRoot'], 'System32')])
     t0 = time.time()
-    # the bounded proof of f_flush needs about one hour; its .sby file sets a limit of 7200 s, after which sby reports TIMEOUT
-    p = subprocess.Popen([r'tools/oss-cad-suite/bin/sby.exe', '-f', '-d', os.path.join(work, '%s_%s' % (name, task)), name + '.sby', task],
+    # every .sby file may set its own time limit, after which sby reports TIMEOUT; this one is only a safety net
+    p = subprocess.Popen([os.path.join(R.TOOLS['oss_bin'], 'sby.exe'), '-f', '-d', os.path.join(work, '%s_%s' % (name, task)), name + '.sby', task],
                        cwd=formal_dir, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf-8', errors='replace')
     timed_out = False
     try:

@@ -21,21 +21,32 @@ VER = os.path.dirname(os.path.dirname(HERE))        # .../025_DVP_Controller/ver
 IP = os.path.dirname(VER)
 RTL = os.path.join(IP, 'rtl')
 ENVD = os.path.join(VER, 'env')
+def _tool_root(var, exe, sub):
+    """Installation folder of a tool set: the environment variable, else the folder of its program found in PATH, else None."""
+    root = os.environ.get(var)
+    if root:
+        return os.path.abspath(root)
+    hit = shutil.which(exe)
+    return os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(hit)), *['..'] * sub)) if hit else None
+
+
+OSS_CAD = _tool_root('VLSIT_OSS_CAD', 'verilator_bin.exe', 1)     # OSS CAD Suite: holds bin, lib, share
+MSYS2 = _tool_root('VLSIT_MSYS2', 'g++.exe', 2)                   # MSYS2: holds ucrt64 and usr
+for _var, _root, _exe in (('VLSIT_OSS_CAD', OSS_CAD, 'bin/verilator_bin.exe'), ('VLSIT_MSYS2', MSYS2, 'ucrt64/bin/g++.exe')):
+    if not _root or not os.path.exists(os.path.join(_root, _exe)):
+        sys.exit('%s not found: set the environment variable %s to the installation folder' % (_exe, _var))
 TOOLS = {
-    'verilator': r'tools/oss-cad-suite/bin/verilator_bin.exe',
-    'gxx_dir': r'tools/msys64\ucrt64\bin',
-    'msys_usr': r'tools/msys64\usr\bin',
-    'oss_bin': r'tools/oss-cad-suite/bin',
-    'oss_lib': r'tools/oss-cad-suite/lib',
-    'verilator_root': r'tools/oss-cad-suite/share/verilator',
+    'verilator': os.path.join(OSS_CAD, 'bin', 'verilator_bin.exe'),
+    'gxx_dir': os.path.join(MSYS2, 'ucrt64', 'bin'),
+    'msys_usr': os.path.join(MSYS2, 'usr', 'bin'),
+    'oss_bin': os.path.join(OSS_CAD, 'bin'),
+    'oss_lib': os.path.join(OSS_CAD, 'lib'),
+    'verilator_root': os.path.join(OSS_CAD, 'share', 'verilator'),
 }
-# the MSYS2 compiler of this machine: the first location that exists
-for _m in (r'tools/msys64', r'msys64'):
-    if os.path.exists(os.path.join(_m, 'ucrt64', 'bin', 'g++.exe')):
-        TOOLS.update(gxx_dir=os.path.join(_m, 'ucrt64', 'bin'), msys_usr=os.path.join(_m, 'usr', 'bin'))
 ENV_KEYS = ('SystemRoot', 'TEMP', 'TMP', 'USERPROFILE', 'COMSPEC')
 SRC_ENV = [os.path.join(ENVD, p) for p in ('bfm/dv_apb_requester.sv', 'bfm/dv_dvp_source.sv', 'scoreboards/dv_dvp_checker.sv', 'tb/tb_dvp_controller.sv')]
 SRC_FRAME = [os.path.join(ENVD, p) for p in ('bfm/dv_apb_requester.sv', 'bfm/dv_dvp_source.sv', 'tb/tb_dvp_frame.sv')]
+SRC_SCAN = [os.path.join(ENVD, 'tb', 'tb_dvp_scan.sv')]
 SRC_QUAL = [os.path.join(ENVD, p) for p in ('scoreboards/dv_dvp_checker.sv', 'tb/tb_qual_checker.sv')]
 
 BASE_TESTS = ['t_dvp_continuous_e2e', 't_dvp_gated_e2e', 't_dvp_apb_protocol', 't_dvp_timeout_boundary', 't_dvp_flush_handshake',
@@ -64,12 +75,19 @@ FRAME_CONFIGS = {
 }
 
 
+# scan mode (tb_dvp_scan), the only bench that drives i_scan_mode: (defines, tests, seeds)
+SCAN_CONFIGS = {'scan': (['P_W=8', 'P_EDGE=0', 'P_VS=1', 'P_HR=1', 'P_DEPTH=8'], ['t_dvp_scan_mode'], [1, 2, 3])}
+
+
 def build_plan(name):
     """(top module, sources, defines, cases) of one configuration; a case is (test, seed, plusargs)"""
     if name in FRAME_CONFIGS:
         d, tests, seeds = FRAME_CONFIGS[name]
         cases = [(t, 1, ['+MODE=%d' % m]) for t in tests for m in (0, 1)] + [(FRAME_RANDOM, s, ['+MODE=%d' % m]) for s in seeds for m in (0, 1)]
         return 'tb_dvp_frame', SRC_FRAME, d, cases
+    if name in SCAN_CONFIGS:
+        d, tests, seeds = SCAN_CONFIGS[name]
+        return 'tb_dvp_scan', SRC_SCAN, d, [(t, s, []) for t in tests for s in seeds]
     d, tests, seeds, pseeds = CONFIGS[name]
     cases = [(t, s, []) for t in tests for s in seeds] + [(PERF, s, ['+MODE=%d' % m]) for s in (pseeds or []) for m in (0, 1)]
     return 'tb_dvp_controller', SRC_ENV, d, cases
@@ -82,12 +100,12 @@ LEGALITY = [
     ({'PARA_FIFO_DEPTH': 4}, False), ({'PARA_FIFO_DEPTH': 12}, False), ({'PARA_FIFO_DEPTH': 128}, False), ({'PARA_FIFO_DATA_ADDR': 0x20}, False), ({'PARA_FIFO_DATA_ADDR': 0x24}, True),
 ]
 SCOPE_PORTS = {'i_clk_apb', 'i_rst_n_sys', 'i_clk_dvp', 'i_dvp_data', 'i_dvp_vsync', 'i_dvp_href', 'i_paddr', 'i_psel', 'i_penable', 'i_pwrite',
-               'i_pwdata', 'i_pstrb', 'i_pprot', 'o_pready', 'o_prdata', 'o_pslverr', 'i_dma_ack', 'o_dma_req', 'o_int_dvp'}
+               'i_pwdata', 'i_pstrb', 'i_pprot', 'o_pready', 'o_prdata', 'o_pslverr', 'i_dma_ack', 'o_dma_req', 'o_int_dvp', 'i_scan_mode'}
 
 
 def tool_env():
     env = {k: os.environ[k] for k in ENV_KEYS if k in os.environ}
-    env['PATH'] = os.pathsep.join([TOOLS['gxx_dir'], TOOLS['msys_usr'], TOOLS['oss_bin'], TOOLS['oss_lib'], os.path.join(env.get('SystemRoot', r'Windows'), 'System32')])
+    env['PATH'] = os.pathsep.join([TOOLS['gxx_dir'], TOOLS['msys_usr'], TOOLS['oss_bin'], TOOLS['oss_lib'], os.path.join(os.environ['SystemRoot'], 'System32')])
     env['VERILATOR_ROOT'] = TOOLS['verilator_root']
     return env
 
@@ -217,7 +235,7 @@ def step_scope(out):
     ports = set(re.findall(r'\b((?:i|o)_[a-z0-9_]+)\s*(?:,|$|\n)', re.sub(r'//.*', '', body)))
     extra, missing = sorted(ports - SCOPE_PORTS), sorted(SCOPE_PORTS - ports)
     with open(os.path.join(out, 'scope_review.log'), 'w', encoding='utf-8') as f:
-        f.write('top m_dvp_controller ports: %d\nextra (outside DVP capture + APB4 data endpoint + DMA REQ/ACK + interrupt): %s\nmissing: %s\n' % (len(ports), extra, missing))
+        f.write('top m_dvp_controller ports: %d\nextra (outside DVP capture + APB4 data endpoint + DMA REQ/ACK + interrupt + scan mode): %s\nmissing: %s\n' % (len(ports), extra, missing))
     return {'status': 'PASS' if not extra and not missing else 'FAIL', 'ports': len(ports), 'extra': extra, 'missing': missing}
 
 
@@ -297,7 +315,7 @@ def main():
         steps['scope_review'] = step_scope(a.out)
         print('scope', steps['scope_review'], flush=True)
         cov = {}
-        names = [n for n in list(CONFIGS) + list(FRAME_CONFIGS) if not a.only or n in a.only]
+        names = [n for n in list(CONFIGS) + list(FRAME_CONFIGS) + list(SCAN_CONFIGS) if not a.only or n in a.only]
         with ThreadPoolExecutor(a.jobs) as ex:                       # results are collected in the order of the configurations
             for recs, bins, peak in ex.map(lambda n: run_config(n, a, tmp, budget), names):
                 summary += recs

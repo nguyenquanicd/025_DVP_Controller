@@ -169,7 +169,7 @@
       "name": "APB clock and common reset",
       "category": "clock/reset",
       "active": "SoC -> controller",
-      "signals": "i_clk_apb, i_rst_n_sys"
+      "signals": "i_clk_apb, i_rst_n_sys, i_scan_mode"
     },
     {
       "id": "REQ",

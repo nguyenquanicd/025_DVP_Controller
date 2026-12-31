@@ -2,19 +2,23 @@
 
 Block `m_dvp_controller` (HDS v0.3, CSR v1.1, APB4 Issue D). Verilator 5.053, plain SystemVerilog, 2026-11-24. Evidence: `../sim/final/` (one retained result set; `manifest.sha256` lists the hash of every source and output). AI-generated candidate (R-117): this report states measured results only (R-100). **It is not a closure and not a sign-off.**
 
-## 0. Status for HDS v0.6 (2026-12-30, read first)
+## 0. Status for HDS v0.6 (2027-01-01, read first)
 
-**Verification of the latest RTL change (HDS DEC-050) is not finished.** `m_dvp_fifo_rd.sv` now detects the empty FIFO from the two Gray pointers. State on 2026-12-30:
+**All planned checks of the present RTL (HDS DEC-050 and DEC-051) pass, except that the mutation campaign was repeated only for the changed parts. The timing at 600 MHz is not verified, because no cell library is selected.** DEC-050: `m_dvp_fifo_rd.sv` detects the empty FIFO from the two Gray pointers. DEC-051: the static input `i_scan_mode` controls the write clock and the local resets in the scan test. Every functional bench and formal harness ties it to 0; only `tb_dvp_scan` drives it. State on 2027-01-01:
 
-| Item | Result on the RTL with DEC-050 |
-|---|---|
-| Equivalence with the previous `m_dvp_fifo_rd.sv` | Proven by k-induction for all 12 combinations of depth (8, 16, 32, 64) and sample width (8, 10, 12), assuming that `pack_en` changes only in the FIFO reset |
-| Regression | **273 of 273 cases pass**; checker qualification, parameter legality and scope review pass |
-| Third-party camera models | **16 of 16 cases pass** |
-| Mutants of the FIFO read side | 12 of 12 killed, including the new MF53 and MF54; the control build passes. The other mutants were not run again |
-| VLSIT rule check, lint | 0 errors and 17 warnings; 22 lint warnings, as before |
-| Code coverage | **Still running**: 6 of the 9 configurations are done and pass; no coverage figure yet |
-| Formal (13 tasks) and the proofs of the exclusions | **Not run yet** on this RTL |
+| Item | Result | RTL |
+|---|---|---|
+| Netlist comparison with `i_scan_mode` = 0 | Identical to the RTL before DEC-051: every flop with its data, clock, reset and enable cone, and every output, in 4 configurations (depth/width/edge 8/8/0, 16/10/1, 32/8/0, 64/12/1). With the input at 1 the same comparison reports differences | Present |
+| Scan mode | `t_dvp_scan_mode` passes with 3 of 3 seeds; its 5 mutants (MF55 to MF59) are killed | Present |
+| VLSIT rule check, lint | 0 errors and 17 warnings; no new lint warning | Present |
+| Equivalence of `m_dvp_fifo_rd.sv` with the version before DEC-050 | Proven by k-induction for all 12 combinations of depth and sample width, assuming that `pack_en` changes only in the FIFO reset | Before DEC-051, file unchanged |
+| Regression | **276 of 276 cases pass** in one full run, including 3 scan-mode cases. Checker qualification, parameter legality and scope review pass | Present |
+| Third-party camera models | **16 of 16 cases pass** | Present |
+| Mutants of the FIFO read side | 12 of 12 killed, including MF53 and MF54; the control build passes. The other mutants were not run again | Before DEC-051 |
+| Code coverage, raw (10 configurations, 238 cases, all pass) | line 60/60 (100%), branch 375/378 (99.21%), toggle 4181/4798 (87.14%), all 4616/5236 (**88.16%**) | Present |
+| Code coverage after the approved exclusions | 4616/4616 (**100%**) with the unchanged exclusion file of 620 points | Present |
+| Exclusion proofs | All 21 expressions are proven unreachable for 8-bit/depth 32, 8-bit/depth 64 and 12-bit/depth 16; the deliberately false assertion is refuted in each | Present |
+| Formal | **13 of 13 tasks pass.** `f_apb_data`, `f_dma_req` and `f_csr` are proven by k-induction; `f_ctrl` (depth 24) and `f_flush` (depth 30) are bounded checks only. The bounded check of `f_flush` first ran out of its 2 h limit with the solver z3, with steps 0 to 28 passed and the last step open; with bitwuzla it passes the full depth in 3 minutes, and `f_flush.sby` now uses this solver. A copy of the harness with deliberately wrong limits fails with bitwuzla, as it must | Present |
 
 The table below holds the results of the RTL before DEC-050.
 
@@ -45,6 +49,8 @@ Faults found in the test bench, not in the RTL, while this version was verified:
 
 Limits: the raw coverage cannot reach 98% by adding tests, because the 620 points are proven unreachable. `t_dvp_counter_carry` preloads counters by force to reach their upper bits; every other test uses the pins only. The camera models are behavioural simulation models, not silicon, and the PULP model has a fixed 150 ns pixel clock, so its runs scale the bus clock. The raw results are not stored in `sim/final/`, which still holds v0.3 evidence; the commands below regenerate them.
 
+    set VLSIT_OSS_CAD=<OSS CAD Suite folder>     (or put its bin folder in PATH)
+    set VLSIT_MSYS2=<MSYS2 folder>               (or put its ucrt64\bin folder in PATH)
     python verification/env/scripts/dvp_regress.py --out OUT
     python verification/env/scripts/dvp_formal.py --out OUT
     python verification/env/scripts/dvp_camera.py fetch --cam-dir CAM

@@ -42,7 +42,7 @@ module tb_dvp_controller;
     .i_dvp_data (dvp_data), .i_dvp_vsync (dvp_vsync), .i_dvp_href (dvp_href),
     .i_paddr (paddr), .i_psel (psel), .i_penable (penable), .i_pwrite (pwrite), .i_pwdata (pwdata),
     .i_pstrb (pstrb), .i_pprot (pprot), .o_pready (pready), .o_prdata (prdata), .o_pslverr (pslverr),
-    .i_dma_ack (dma_ack), .o_dma_req (dma_req), .o_int_dvp ()
+    .i_dma_ack (dma_ack), .o_dma_req (dma_req), .o_int_dvp (), .i_scan_mode (1'b0)
   );
 
   dv_dvp_source #(.W(P_W), .EDGE(P_EDGE), .VS_ACT(P_VS), .HR_ACT(P_HR), .T_APB_NS(T_APB)) u_src (

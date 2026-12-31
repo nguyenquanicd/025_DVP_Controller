@@ -15,7 +15,7 @@ Update 2026-12-30: the delays are those of the RTL with DEC-050 (empty FIFO dete
 | 600 MHz on CLK-APB | At risk. The longest path is 70 FO4 at depth 32 and 73 FO4 at depth 64 |
 | Falling-edge profile (PB-07) | Not the limiting path. The half-cycle path is 28 FO4 at 8 bits and depth 32, and 31 FO4 at 12 bits and depth 64 |
 | 600 MHz on PCLK | Continuous mode only. Gated mode is limited to 150 MHz minus margin by REQ-PERF-001 |
-| DFT | Open. The write clock and the local resets cannot be controlled in scan (section 5) |
+| DFT | Solved on 2026-12-30 with the input `i_scan_mode` (DEC-051, section 5). Scan insertion stays with the SoC |
 
 ## 2. Delay estimate
 
@@ -69,12 +69,12 @@ Clock multiplexer: the select changes in the middle of the eight-cycle FIFO rese
 
 ## 5. DFT
 
-No scan input exists. Two points reduce the scan coverage and need a decision:
+The review found two points that reduce the scan coverage:
 
 1. The write clock depends on `reg_mode`, a scan flop. During shift the clock of 309 flops (56 % of 551) would switch between the two pins.
 2. The outputs of the three reset synchronizers and `reg_fifo_rst_n` are scan flops that drive asynchronous resets, so shifting would reset the chains.
 
-Recommendation: an input `i_scan_mode` that selects CLK-APB for the write side and `i_rst_n_sys` for the local resets. Expected cost: about 12 gate equivalents of the 20 left at depth 32 (estimate, not synthesized). It changes the interface, so it needs approval. Without it the SoC DFT flow must insert the same logic. With the falling-edge profile the 22 flops on the falling edge need their own chain segment or a lock-up cell.
+Both are solved by the input `i_scan_mode`, approved on 2026-12-30: with 1, the write side runs on CLK-APB and every local reset equals `i_rst_n_sys`. The measured cost is 9 gate equivalents at depth 32. The delays in section 2 were estimated before this input. Repeated for depth 32 and 8 bits, the APB outputs need 50.3 FO4 (49.4 before) and the write clock path is unchanged at 45.5 FO4. The reset release paths now pass one more multiplexer and are not part of this estimate. With the falling-edge profile the 22 flops on the falling edge need their own chain segment or a lock-up cell.
 
 ## 6. Constraints
 

@@ -45,6 +45,10 @@ foreach {a b} {CLK_DVP CLK_APB  CLK_DVP CLK_WR_APB  CLK_WR_DVP CLK_APB} {
   set_false_path -hold   -from [get_clocks $b] -to [get_clocks $a]
 }
 
+# ---- Mode --------------------------------------------------------------------------------------
+# Functional mode. The scan mode needs its own constraints (HDS section 16).
+set_case_analysis 0 [get_ports i_scan_mode]
+
 # ---- Reset -------------------------------------------------------------------------------------
 # The input reset only drives the asynchronous pins of the reset synchronizers. Recovery and removal of the local
 # resets stay checked in their own clock domain.

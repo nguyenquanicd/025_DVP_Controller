@@ -6,7 +6,7 @@
  * Date         : 2026-11-22
  * Description  : Shared pixel FIFO of both PCLK modes. Selects the write clock, switches the modes
  *                only while the FIFO is in reset, and holds the memory and the clock crossings.
- *                Implements REQ-FUNC-003..006, REQ-FUNC-010, DEC-036, DEC-039 and DEC-040.
+ *                Implements REQ-FUNC-003..006, REQ-FUNC-010, DEC-036, DEC-039, DEC-040 and DEC-051.
  */
 `timescale 1ns/1ps
 
@@ -36,10 +36,11 @@ module m_dvp_buffer #(
   localparam logic [31:0] LPARA_SEQ_HOLD = 32'd3,
   localparam logic [31:0] LPARA_EVENT_W = 32'd3
 ) (
-  // APB and sensor clocks
+  // APB and sensor clocks, and static scan mode
   input  wire                    i_clk_apb,
   input  wire                    i_rst_n_apb,
   input  wire                    i_clk_dvp,
+  input  wire                    i_scan_mode,
 
   // Software configuration
   input  wire                    i_capture_en,
@@ -89,6 +90,8 @@ module m_dvp_buffer #(
   logic reg_pack;
   logic reg_fifo_rst_n;
   logic reg_capture_go;
+  logic w_rst_n_fifo;
+  logic w_clk_sel;
   logic w_mode_differs;
   logic w_clk_wr;
   logic w_rst_n_wr;
@@ -157,18 +160,28 @@ module m_dvp_buffer #(
   // Capture enable for both capture paths.
   assign o_capture_go = reg_capture_go;
 
-  // Write clock: PCLK in continuous mode, CLK-APB in gated mode.
+  // FIFO reset: in scan mode the APB reset replaces the flop, so shifting cannot reset the FIFO.
+  VLSIT_CELL_MUX2 u_dont_touch_fifo_rst_mux (
+    .I0 (reg_fifo_rst_n),
+    .I1 (i_rst_n_apb),
+    .S  (i_scan_mode),
+    .Z  (w_rst_n_fifo)
+  );
+
+  // Write clock: PCLK in continuous mode, CLK-APB in gated mode and in scan mode.
+  assign w_clk_sel = reg_mode | i_scan_mode;
   VLSIT_CELL_CKMUX2 u_dont_touch_clk_wr_mux (
     .I0 (i_clk_dvp),
     .I1 (i_clk_apb),
-    .S  (reg_mode),
+    .S  (w_clk_sel),
     .Z  (w_clk_wr)
   );
 
   // Write-side reset: asserted at once, released on the selected write clock.
-  m_vlsit_rst_sync u_rst_sync_wr (
+  m_vlsit_rst_sync_scan u_rst_sync_wr (
     .i_clk_dst   (w_clk_wr),
-    .i_rst_n_src (reg_fifo_rst_n),
+    .i_rst_n_src (w_rst_n_fifo),
+    .i_scan_mode (i_scan_mode),
     .o_rst_n_dst (w_rst_n_wr)
   );
 
@@ -244,7 +257,7 @@ module m_dvp_buffer #(
     .PARA_DATA_W     (PARA_DATA_W)
   ) u_dvp_fifo_rd (
     .i_clk_apb     (i_clk_apb),
-    .i_rst_n_fifo  (reg_fifo_rst_n),
+    .i_rst_n_fifo  (w_rst_n_fifo),
     .i_pack_en     (reg_pack),
     .i_flush_req   (i_flush_req),
     .i_capture_en  (i_capture_en),
@@ -272,7 +285,7 @@ module m_dvp_buffer #(
     .PARA_AFIFO_CELL_TYPE    (PARA_AFIFO_CELL_TYPE)
   ) u_wgray_sync (
     .i_clk_dst   (i_clk_apb),
-    .i_rst_n_dst (reg_fifo_rst_n),
+    .i_rst_n_dst (w_rst_n_fifo),
     .i_data      (w_wgray),
     .o_data      (w_wgray_sync)
   );
@@ -294,7 +307,7 @@ module m_dvp_buffer #(
     .PARA_AFIFO_CELL_TYPE    (PARA_AFIFO_CELL_TYPE)
   ) u_wr_idle_sync (
     .i_clk_dst   (i_clk_apb),
-    .i_rst_n_dst (reg_fifo_rst_n),
+    .i_rst_n_dst (w_rst_n_fifo),
     .i_d         (w_wr_idle),
     .o_q         (w_wr_idle_sync)
   );
@@ -318,7 +331,7 @@ module m_dvp_buffer #(
     .i_clk_src   (w_clk_wr),
     .i_rst_n_src (w_rst_n_wr),
     .i_clk_dst   (i_clk_apb),
-    .i_rst_n_dst (reg_fifo_rst_n),
+    .i_rst_n_dst (w_rst_n_fifo),
     .i_event_src ({w_frame_end, w_overflow, w_frame_start}),
     .o_event_dst ({o_frame_end, o_overflow_event, o_frame_start})
   );

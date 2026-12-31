@@ -20,6 +20,7 @@ CAP, GATE, BUF, APB, DMA, SVC, DEC = ('m_dvp_capture.sv', 'm_dvp_gate_bridge.sv'
                                       'm_dvp_apb_service.sv', 'm_dvp_apb_decode.sv')
 CSRF = 'csr/m_vlsit_csr_dvp.sv'
 WR, RD = 'm_dvp_fifo_wr.sv', 'm_dvp_fifo_rd.sv'
+TOP = 'm_dvp_controller.sv'
 CSR_NEW = """  assign w_dvp_ctrl_fifo_flush_nxt = (i_hw_we_dvp_ctrl_fifo_flush) ? i_hw_wdata_dvp_ctrl_fifo_flush
                           : ((w_we_dvp_ctrl & (|w_wmask[2])) ? ((reg_wdata[2] & w_wmask[2]) | (reg_dvp_ctrl_fifo_flush & ~w_wmask[2])) : reg_dvp_ctrl_fifo_flush);"""
 CSR_OLD = """  assign w_dvp_ctrl_fifo_flush_nxt = (w_we_dvp_ctrl & (|w_wmask[2])) ? ((reg_wdata[2] & w_wmask[2])
@@ -111,6 +112,11 @@ MUTANTS = [
     ('MF52', 'capture stop lost', 'a write that clears capture_en with fifo_flush set does not stop the capture (the RTL before 2026-12-28)', [(SVC, "assign w_mask_capture_wr = w_csr_ctrl_wr & ~w_capture_en & (w_flush_req | i_pwdata[2]);", "assign w_mask_capture_wr = w_csr_ctrl_wr & (w_flush_req | i_pwdata[2]);")], ['f_ctrl']),
     ('MF53', 'empty ignores the lane bits', 'without packing, up to three pixels are not seen by the reader', [(RD, "(i_pack_en | (i_wgray_sync[LPARA_LANE_W-1:0] == reg_rgray[LPARA_LANE_W-1:0]))", "1'b1")], [], 'f_d8'),
     ('MF54', 'empty compares the lane bits of a packed word', 'a packed word is readable before its last pixel arrived', [(RD, "(i_pack_en | (i_wgray_sync[LPARA_LANE_W-1:0] == reg_rgray[LPARA_LANE_W-1:0]))", "(i_wgray_sync[LPARA_LANE_W-1:0] == reg_rgray[LPARA_LANE_W-1:0])")], [], 'f_d8'),
+    ('MF55', 'write clock not controlled in scan', 'the mode flop selects the write clock while the chains shift', [(BUF, "assign w_clk_sel = reg_mode | i_scan_mode;", "assign w_clk_sel = reg_mode;")], [], 'scan'),
+    ('MF56', 'FIFO reset not controlled in scan', 'the FIFO reset flop resets the FIFO while the chains shift', [(BUF, ".S  (i_scan_mode),", ".S  (1'b0),")], [], 'scan'),
+    ('MF57', 'APB reset not bypassed in scan', 'the reset of CLK-APB waits for the synchronizer in scan', [(TOP, ".i_clk_dst   (i_clk_apb),\n    .i_rst_n_src (i_rst_n_sys),\n    .i_scan_mode (i_scan_mode),", ".i_clk_dst   (i_clk_apb),\n    .i_rst_n_src (i_rst_n_sys),\n    .i_scan_mode (1'b0),")], [], 'scan'),
+    ('MF58', 'write reset not bypassed in scan', 'the reset of the write clock waits for the synchronizer in scan', [(BUF, ".i_rst_n_src (w_rst_n_fifo),\n    .i_scan_mode (i_scan_mode),", ".i_rst_n_src (w_rst_n_fifo),\n    .i_scan_mode (1'b0),")], [], 'scan'),
+    ('MF59', 'scan mode always active', 'the reset bypass is active in function mode', [(TOP, ".i_clk_dst   (i_clk_apb),\n    .i_rst_n_src (i_rst_n_sys),\n    .i_scan_mode (i_scan_mode),", ".i_clk_dst   (i_clk_apb),\n    .i_rst_n_src (i_rst_n_sys),\n    .i_scan_mode (1'b1),")], [], 'scan'),
 ]
 # base-configuration tests, seed 1; order puts the cheapest discriminating tests first
 TESTS = [('t_dvp_endpoint_errors', []), ('t_dvp_apb_protocol', []), ('t_dvp_timeout_boundary', []), ('t_dvp_overflow', []), ('t_dvp_dma_rearm', []),
@@ -154,8 +160,10 @@ def main():
     def one(mutant):
         mid, cls, desc, edits, fnames, *cfg_opt = mutant
         frame = bool(cfg_opt) and cfg_opt[0] in R.FRAME_CONFIGS
-        top, src, defines = ('tb_dvp_frame', R.SRC_FRAME, R.FRAME_CONFIGS[cfg_opt[0]][0]) if frame else ('tb_dvp_controller', R.SRC_ENV, R.CONFIGS[cfg_opt[0]][0] if cfg_opt else BASE_DEFINES)
+        top, src, defines = ('tb_dvp_frame', R.SRC_FRAME, R.FRAME_CONFIGS[cfg_opt[0]][0]) if frame else ('tb_dvp_controller', R.SRC_ENV, R.CONFIGS[cfg_opt[0]][0] if cfg_opt and cfg_opt[0] in R.CONFIGS else BASE_DEFINES)
         cases = FRAME_TESTS if frame else [(t, 1, e) for t, e in TESTS]
+        if cfg_opt and cfg_opt[0] in R.SCAN_CONFIGS:
+            top, src, defines, cases = R.build_plan(cfg_opt[0])
         R.preflight(budget, a.out)
         prev = os.path.join(a.out, 'mutation_%s.log' % mid)
         if a.resume and os.path.exists(prev):

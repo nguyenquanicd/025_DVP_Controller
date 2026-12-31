@@ -9,6 +9,8 @@ m_dvp_apb_decode.sv
 m_dvp_gate_bridge.sv
 ../../000_Common/rtl_lib/m_vlsit_event_sync.sv
 ../../000_Common/rtl_lib/m_vlsit_rst_sync.sv
+../../000_Common/rtl_cells/VLSIT_CELL_MUX2.sv
+../../000_Common/rtl_lib/m_vlsit_rst_sync_scan.sv
 ../../000_Common/rtl_cells/VLSIT_CELL_CKMUX2.sv
 m_dvp_fifo_wr.sv
 m_dvp_fifo_rd.sv

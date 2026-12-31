@@ -424,6 +424,21 @@ tests:
     fault: "Blanking between VSYNC and the first pixel shorter than the padding."
     expected_response: "Overflow is set; the frame after the damaged one is delivered completely and aligned."
 
+  - id: t_dvp_scan_mode
+    level: block
+    vplan_req: "REQ-DFT-001"
+    testbench: tb_dvp_scan
+    test: t_dvp_scan_mode
+    test_type: combined
+    combines: [scan_mode, clock_select, reset_control]
+    interaction: "Random values in the mode flop and the FIFO reset flop imitate a scan shift: the write clock stays CLK-APB and every local reset follows the reset pin; afterwards function mode works again."
+    seed: 1
+    timeout_s: 60
+    tier: nightly
+    owner: dvp_verification
+    expected: pass
+    evidence: ""
+
   - id: t_dvp_mode_start
     level: block
     vplan_req: "REQ-FUNC-004, REQ-FUNC-010, REQ-FUNC-009"

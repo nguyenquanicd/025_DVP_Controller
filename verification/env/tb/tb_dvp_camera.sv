@@ -66,7 +66,7 @@ module tb_dvp_camera;
     .o_pready(pready), .o_prdata(prdata), .o_pslverr(pslverr), .i_dma_ack(dma_ack), .o_dma_req(dma_req));
   assign irq = 1'b0;
 `else
-    .o_pready(pready), .o_prdata(prdata), .o_pslverr(pslverr), .i_dma_ack(dma_ack), .o_dma_req(dma_req), .o_int_dvp(irq));
+    .o_pready(pready), .o_prdata(prdata), .o_pslverr(pslverr), .i_dma_ack(dma_ack), .o_dma_req(dma_req), .o_int_dvp(irq), .i_scan_mode(1'b0));
 `endif
   dv_apb_requester u_apb (.i_clk(clk), .i_rst_n(rst_n), .o_paddr(paddr), .o_psel(psel), .o_penable(penable), .o_pwrite(pwrite),
     .o_pwdata(pwdata), .o_pstrb(pstrb), .o_pprot(pprot), .i_pready(pready), .i_prdata(prdata), .i_pslverr(pslverr));

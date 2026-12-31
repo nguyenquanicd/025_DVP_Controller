@@ -34,7 +34,7 @@ module f_ctrl (
     .PARA_FIFO_DEPTH (32'd8), .PARA_DATA_W (32'd8), .PARA_VSYNC_ACTIVE (32'd1), .PARA_AFIFO_CELL_TYPE (32'd2),
     .PARA_FIFO_DATA_ADDR (32'h0000_0100)
   ) dut (
-    .i_clk_apb (clk_apb), .i_rst_n_apb (rst_n), .i_clk_dvp (clk_dvp),
+    .i_clk_apb (clk_apb), .i_rst_n_apb (rst_n), .i_clk_dvp (clk_dvp), .i_scan_mode (1'b0),
     .i_dvp_vsync (dvp_vsync), .i_afifo_wr_en (afifo_wr_en), .i_afifo_wr_data (afifo_wr_data), .i_pixel_toggle (pixel_toggle),
     .i_gated_data (gated_data), .i_cont_frame_active (cont_frame_active), .i_cont_frame_start (cont_frame_start),
     .i_capture_quiescent (capture_quiescent), .i_paddr (paddr), .i_psel (psel), .i_penable (penable), .i_pwrite (pwrite),

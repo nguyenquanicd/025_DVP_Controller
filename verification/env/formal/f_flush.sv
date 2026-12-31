@@ -44,7 +44,7 @@ module f_flush (
     .o_cont_frame_active (cont_active), .o_cont_frame_start (cont_start), .o_capture_quiescent (quiescent));
 
   m_dvp_buffer #(.PARA_FIFO_DEPTH(32'd8), .PARA_DATA_W(32'd8), .PARA_AFIFO_CELL_TYPE(32'd2), .PARA_VSYNC_ACTIVE(32'd1)) u_buf (
-    .i_clk_apb (clk), .i_rst_n_apb (rst_n), .i_clk_dvp (clk),
+    .i_clk_apb (clk), .i_rst_n_apb (rst_n), .i_clk_dvp (clk), .i_scan_mode (1'b0),
     .i_capture_en (cap), .i_pclk_mode (mode), .i_pack_en (pack), .i_pad_en (pad), .i_drop_en (drop), .i_wmark (wm), .o_capture_go (go),
     .i_cont_frame_active (cont_active), .i_cont_frame_start (cont_start), .i_cont_wr_en (wr_en), .i_cont_wr_data (wr_data),
     .i_capture_quiescent (quiescent), .i_dvp_vsync (dvp_vsync), .i_pixel_toggle (valid_toggle), .i_gated_data (gated_data),
